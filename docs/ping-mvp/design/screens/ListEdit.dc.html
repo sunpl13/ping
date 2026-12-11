@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Ping 목록 편집</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@700&display=swap">
+<style>
+body{margin:0;font-family:'Noto Sans KR',system-ui,sans-serif}
+a{color:#A3ABB5}a:hover{color:#F2F4F6}
+button{font-family:inherit}
+a,button,label.row{transition:transform 120ms cubic-bezier(.23,1,.32,1);-webkit-tap-highlight-color:transparent}
+a:active,button:active{transform:scale(.97)}
+.ck{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.box{width:22px;height:22px;border-radius:6px;border:1.8px solid #8A929C;box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;transition:background-color 150ms cubic-bezier(.23,1,.32,1),border-color 150ms cubic-bezier(.23,1,.32,1),transform 150ms cubic-bezier(.23,1,.32,1)}
+.box path{stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset 180ms cubic-bezier(.23,1,.32,1) 40ms}
+.ck:checked+.box{background:#C8F25A;border-color:#C8F25A;animation:pop 200ms cubic-bezier(.23,1,.32,1)}
+.ck:checked+.box path{stroke-dashoffset:0}
+.ck:focus-visible+.box{outline:2px solid #C8F25A;outline-offset:2px}
+label.row:active .box{transform:scale(.9)}
+.txt{background:linear-gradient(#8A929C,#8A929C) left 55%/0% 1.5px no-repeat;transition:background-size 200ms cubic-bezier(.23,1,.32,1),color 200ms cubic-bezier(.23,1,.32,1)}
+.ck:checked~.txt{background-size:100% 1.5px;color:#8A929C}
+@keyframes pop{from{transform:scale(.88)}to{transform:scale(1)}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes slidein{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:color,background-color,border-color,opacity,background-size,stroke-dashoffset!important}a:active,button:active,label.row:active .box{transform:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#111418;color:#F2F4F6">
+<div style="padding:56px 12px 0 20px;display:flex;justify-content:space-between;align-items:center">
+<h1 style="margin:0;font-size:24px;font-weight:700">목록 편집</h1>
+<a href="List.dc.html" style="display:flex;align-items:center;min-height:44px;padding:0 8px;font-size:15px;color:#C8F25A;font-weight:700;text-decoration:none">완료</a></div>
+<div style="position:absolute;left:12px;right:12px;top:108px;bottom:96px;background:#1E232A;border:1px solid #2C333C;border-radius:18px;padding:4px 18px 0;box-sizing:border-box;overflow:auto">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0">
+<label class="row" style="display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px"><input class="ck" type="checkbox"><span class="box" style="border-radius:50%"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10" stroke="#111418" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>전체 선택</label>
+<button style="height:40px;padding:0 16px;border-radius:10px;border:1px solid #FF7A6B;background:transparent;color:#FF7A6B;font-size:14px;font-weight:700">삭제 2</button></div><div style="border-top:1.5px dashed #2C333C"></div>
+<div style="display:flex;align-items:center;gap:8px;padding:10px 0"><label class="row" style="display:flex;align-items:center;min-height:44px;min-width:44px;animation:slidein 180ms cubic-bezier(.23,1,.32,1) both" aria-label="다이소 선택"><input class="ck" type="checkbox" defaultChecked="{{ true }}"><span class="box" style="border-radius:50%"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10" stroke="#111418" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></label><div style="flex:1;display:flex;flex-direction:column;gap:2px"><div style="display:flex;justify-content:space-between"><strong style="font-size:15px">다이소</strong><span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:13px;color:#C8F25A">120m</span></div><span style="font-size:14px;color:#A3ABB5">건전지 AA · 수세미</span></div></div><div style="border-top:1.5px dashed #2C333C"></div><div style="display:flex;align-items:center;gap:8px;padding:10px 0"><label class="row" style="display:flex;align-items:center;min-height:44px;min-width:44px;animation:slidein 180ms cubic-bezier(.23,1,.32,1) both" aria-label="올리브영 선택"><input class="ck" type="checkbox"><span class="box" style="border-radius:50%"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10" stroke="#111418" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></label><div style="flex:1;display:flex;flex-direction:column;gap:2px"><div style="display:flex;justify-content:space-between"><strong style="font-size:15px">올리브영</strong><span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:13px;color:#C8F25A">340m</span></div><span style="font-size:14px;color:#A3ABB5">선크림</span></div></div><div style="border-top:1.5px dashed #2C333C"></div><div style="display:flex;align-items:center;gap:8px;padding:10px 0"><label class="row" style="display:flex;align-items:center;min-height:44px;min-width:44px;animation:slidein 180ms cubic-bezier(.23,1,.32,1) both" aria-label="이마트 선택"><input class="ck" type="checkbox" defaultChecked="{{ true }}"><span class="box" style="border-radius:50%"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10" stroke="#111418" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></label><div style="flex:1;display:flex;flex-direction:column;gap:2px"><div style="display:flex;justify-content:space-between"><strong style="font-size:15px">이마트</strong><span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:13px;color:#C8F25A">1.3km</span></div><span style="font-size:14px;color:#A3ABB5">우유 · 계란 · 키친타월</span></div></div><div style="border-top:1.5px dashed #2C333C"></div></div>
+<nav aria-label="하단 탭" style="position:absolute;left:0;right:0;bottom:0;height:84px;box-sizing:border-box;padding:6px 8px 24px;display:flex;background:#111418;border-top:1px solid #2C333C"><a href="HomeDark.dc.html" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;color:#8A929C;text-decoration:none;font-size:11px;font-weight:500"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A929C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"></path><path d="M9 4v14M15 6v14"></path></svg>지도</a><a href="List.dc.html" aria-current="page" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;color:#C8F25A;text-decoration:none;font-size:11px;font-weight:700"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C8F25A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"></path><circle cx="4.5" cy="6" r="1"></circle><circle cx="4.5" cy="12" r="1"></circle><circle cx="4.5" cy="18" r="1"></circle></svg>목록</a><a href="Alerts.dc.html" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;color:#8A929C;text-decoration:none;font-size:11px;font-weight:500"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A929C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"></path><path d="M10 21h4"></path></svg>알림</a><a href="Settings.dc.html" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;color:#8A929C;text-decoration:none;font-size:11px;font-weight:500"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A929C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg>설정</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

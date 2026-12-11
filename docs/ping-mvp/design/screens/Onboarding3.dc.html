@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Ping 첫 실행 · 알림 시간대</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@700&display=swap">
+<style>
+body{margin:0;font-family:'Noto Sans KR',system-ui,sans-serif}
+a{color:#A3ABB5}a:hover{color:#F2F4F6}
+input[type=time]{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:34px;color:#F2F4F6;background:transparent;border:0;padding:0;width:100%;color-scheme:dark}
+a,button,label.row{transition:transform 120ms cubic-bezier(.23,1,.32,1);-webkit-tap-highlight-color:transparent}
+a:active,button:active{transform:scale(.97)}
+.ck{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.box{width:22px;height:22px;border-radius:6px;border:1.8px solid #8A929C;box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;transition:background-color 150ms cubic-bezier(.23,1,.32,1),border-color 150ms cubic-bezier(.23,1,.32,1),transform 150ms cubic-bezier(.23,1,.32,1)}
+.box path{stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset 180ms cubic-bezier(.23,1,.32,1) 40ms}
+.ck:checked+.box{background:#C8F25A;border-color:#C8F25A;animation:pop 200ms cubic-bezier(.23,1,.32,1)}
+.ck:checked+.box path{stroke-dashoffset:0}
+.ck:focus-visible+.box{outline:2px solid #C8F25A;outline-offset:2px}
+label.row:active .box{transform:scale(.9)}
+.txt{background:linear-gradient(#8A929C,#8A929C) left 55%/0% 1.5px no-repeat;transition:background-size 200ms cubic-bezier(.23,1,.32,1),color 200ms cubic-bezier(.23,1,.32,1)}
+.ck:checked~.txt{background-size:100% 1.5px;color:#8A929C}
+@keyframes pop{from{transform:scale(.88)}to{transform:scale(1)}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes slidein{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:color,background-color,border-color,opacity,background-size,stroke-dashoffset!important}a:active,button:active,label.row:active .box{transform:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;padding:96px 24px 40px;background:#111418;color:#F2F4F6;display:flex;flex-direction:column">
+<span style="font-size:13px;color:#C8F25A;font-weight:700">3 / 4</span>
+<h1 style="margin:12px 0 0;font-size:26px;line-height:1.35;font-weight:700">이 시간에만<br>알려 드릴게요</h1>
+<p style="margin:12px 0 0;font-size:15px;line-height:1.6;color:#A3ABB5">밤늦게나 이른 아침에는 매장 근처를 지나도 조용히 있을게요. 설정에서 언제든 바꿀 수 있어요.</p>
+
+<div style="margin-top:32px;display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:8px">
+<label style="display:flex;flex-direction:column;gap:6px;padding:18px 16px;border-radius:14px;background:#1E232A">
+<span style="font-size:13px;color:#A3ABB5">시작</span>
+<input type="time" value="08:00">
+</label>
+<label style="display:flex;flex-direction:column;gap:6px;padding:18px 16px;border-radius:14px;background:#1E232A">
+<span style="font-size:13px;color:#A3ABB5">끝</span>
+<input type="time" value="22:00">
+</label>
+</div>
+
+<div aria-hidden="true" style="margin-top:24px;display:flex;flex-direction:column;gap:8px">
+<div style="position:relative;height:10px;border-radius:5px;background:#1E232A;overflow:hidden">
+<div style="position:absolute;left:33.3%;width:58.4%;top:0;bottom:0;background:#C8F25A;border-radius:5px"></div>
+</div>
+<div style="display:flex;justify-content:space-between;font-size:12px;color:#A3ABB5;font-family:'Space Grotesk',sans-serif">
+<span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>24시</span>
+</div>
+</div>
+
+<div style="margin-top:auto">
+<a href="Onboarding4.dc.html" style="display:flex;align-items:center;justify-content:center;height:56px;border-radius:14px;background:#C8F25A;color:#111418;font-weight:700;font-size:17px;text-decoration:none">다음</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

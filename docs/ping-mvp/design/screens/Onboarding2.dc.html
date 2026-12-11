@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Ping 첫 실행 · 위치와 알림 허용</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@700&display=swap">
+<style>
+body{margin:0;font-family:'Noto Sans KR',system-ui,sans-serif}
+a{color:#A3ABB5}a:hover{color:#F2F4F6}
+@keyframes ping{0%{transform:scale(.3);opacity:.9}100%{transform:scale(1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none!important;opacity:.3}}
+a,button,label.row{transition:transform 120ms cubic-bezier(.23,1,.32,1);-webkit-tap-highlight-color:transparent}
+a:active,button:active{transform:scale(.97)}
+.ck{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.box{width:22px;height:22px;border-radius:6px;border:1.8px solid #8A929C;box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;transition:background-color 150ms cubic-bezier(.23,1,.32,1),border-color 150ms cubic-bezier(.23,1,.32,1),transform 150ms cubic-bezier(.23,1,.32,1)}
+.box path{stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset 180ms cubic-bezier(.23,1,.32,1) 40ms}
+.ck:checked+.box{background:#C8F25A;border-color:#C8F25A;animation:pop 200ms cubic-bezier(.23,1,.32,1)}
+.ck:checked+.box path{stroke-dashoffset:0}
+.ck:focus-visible+.box{outline:2px solid #C8F25A;outline-offset:2px}
+label.row:active .box{transform:scale(.9)}
+.txt{background:linear-gradient(#8A929C,#8A929C) left 55%/0% 1.5px no-repeat;transition:background-size 200ms cubic-bezier(.23,1,.32,1),color 200ms cubic-bezier(.23,1,.32,1)}
+.ck:checked~.txt{background-size:100% 1.5px;color:#8A929C}
+@keyframes pop{from{transform:scale(.88)}to{transform:scale(1)}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes slidein{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:color,background-color,border-color,opacity,background-size,stroke-dashoffset!important}a:active,button:active,label.row:active .box{transform:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;padding:96px 24px 40px;background:#111418;color:#F2F4F6;display:flex;flex-direction:column">
+<span style="font-size:13px;color:#C8F25A;font-weight:700">2 / 4</span>
+<div aria-hidden="true" style="position:relative;width:200px;height:200px;align-self:center;display:flex;align-items:center;justify-content:center">
+<div class="pulse" style="position:absolute;inset:0;border-radius:50%;background:rgba(200,242,90,.25);animation:ping 2.2s ease-out infinite"></div>
+<div style="position:absolute;inset:50px;border-radius:50%;border:1px dashed rgba(200,242,90,.5)"></div>
+<div style="width:28px;height:28px;border-radius:50%;background:#C8F25A;border:5px solid #111418"></div>
+</div>
+<h1 style="margin:32px 0 0;font-size:26px;line-height:1.35;font-weight:700">매장 근처를 지날 때<br>알려 드리려면 위치가 필요해요</h1>
+<p style="margin:12px 0 0;font-size:15px;line-height:1.6;color:#A3ABB5">앱을 닫아 두어도 알림이 오도록 위치 접근을 <strong style="color:#F2F4F6">항상 허용</strong>으로 골라 주세요.</p>
+
+<div style="margin-top:24px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:14px;background:#1E232A">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C8F25A" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="flex:none;margin-top:1px"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>
+<div style="font-size:14px;line-height:1.55"><strong>위치</strong><br><span style="color:#A3ABB5">정확한 위치는 서버로 보내지 않아요.</span></div>
+</div>
+<div style="display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:14px;background:#1E232A">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C8F25A" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="flex:none;margin-top:1px"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"></path><path d="M10 21h4"></path></svg>
+<div style="font-size:14px;line-height:1.55"><strong>알림</strong><br><span style="color:#A3ABB5">매장 근처에서만, 정한 시간에만 보내요.</span></div>
+</div>
+</div>
+
+<div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+<a href="Onboarding3.dc.html" style="display:flex;align-items:center;justify-content:center;height:56px;border-radius:14px;background:#C8F25A;color:#111418;font-weight:700;font-size:17px;text-decoration:none">허용하기</a>
+<a href="Onboarding3.dc.html" style="display:flex;align-items:center;justify-content:center;height:44px;font-size:14px">나중에 할게요</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

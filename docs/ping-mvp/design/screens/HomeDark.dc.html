@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Ping 홈 · 지점을 누른 상태</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@700&display=swap">
+<style>
+body{margin:0;font-family:'Noto Sans KR',system-ui,sans-serif}
+a{color:#A3ABB5}a:hover{color:#F2F4F6}
+button{font-family:inherit}
+@keyframes ping{0%{transform:scale(.4);opacity:.9}100%{transform:scale(1.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none!important}}
+a,button,label.row{transition:transform 120ms cubic-bezier(.23,1,.32,1);-webkit-tap-highlight-color:transparent}
+a:active,button:active{transform:scale(.97)}
+.ck{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.box{width:22px;height:22px;border-radius:6px;border:1.8px solid #8A929C;box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;transition:background-color 150ms cubic-bezier(.23,1,.32,1),border-color 150ms cubic-bezier(.23,1,.32,1),transform 150ms cubic-bezier(.23,1,.32,1)}
+.box path{stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset 180ms cubic-bezier(.23,1,.32,1) 40ms}
+.ck:checked+.box{background:#C8F25A;border-color:#C8F25A;animation:pop 200ms cubic-bezier(.23,1,.32,1)}
+.ck:checked+.box path{stroke-dashoffset:0}
+.ck:focus-visible+.box{outline:2px solid #C8F25A;outline-offset:2px}
+label.row:active .box{transform:scale(.9)}
+.txt{background:linear-gradient(#8A929C,#8A929C) left 55%/0% 1.5px no-repeat;transition:background-size 200ms cubic-bezier(.23,1,.32,1),color 200ms cubic-bezier(.23,1,.32,1)}
+.ck:checked~.txt{background-size:100% 1.5px;color:#8A929C}
+@keyframes pop{from{transform:scale(.88)}to{transform:scale(1)}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes slidein{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:color,background-color,border-color,opacity,background-size,stroke-dashoffset!important}a:active,button:active,label.row:active .box{transform:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#111418;color:#F2F4F6">
+<div aria-hidden="true" style="position:absolute;inset:0">
+<div style="position:absolute;left:-20px;top:300px;width:440px;height:20px;background:#1E232A;transform:rotate(-8deg)"></div>
+<div style="position:absolute;left:150px;top:-20px;width:18px;height:900px;background:#1E232A"></div>
+<div style="position:absolute;left:-20px;top:560px;width:440px;height:10px;background:#1E232A"></div>
+<div style="position:absolute;left:290px;top:120px;width:10px;height:520px;background:#1E232A;transform:rotate(12deg)"></div>
+<div style="position:absolute;left:24px;top:130px;width:110px;height:140px;background:#171B21;border-radius:6px"></div>
+<div style="position:absolute;left:190px;top:350px;width:90px;height:190px;background:#171B21;border-radius:6px"></div>
+<div style="position:absolute;left:24px;top:360px;width:110px;height:90px;background:#16221A;border-radius:6px"></div>
+</div>
+<div style="position:absolute;left:20px;right:16px;top:56px;display:flex;justify-content:space-between;align-items:center">
+<span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:26px;letter-spacing:-.03em;color:#C8F25A">ping.</span>
+<span style="font-size:13px;font-weight:700;padding:7px 12px;border-radius:10px;background:#1E232A;border:1px solid #2C333C">살 것 <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;color:#C8F25A">6</span></span></div>
+<button aria-label="다이소, 살 것 2개, 선택됨" style="position:absolute;left:166px;top:244px;display:flex;align-items:center;gap:6px;height:34px;padding:0 6px 0 12px;border-radius:10px;border:1px solid #C8F25A;background:#C8F25A;color:#111418;font-size:13px;font-weight:700">다이소<span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:13px;min-width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;background:#111418;color:#C8F25A">2</span></button><button aria-label="다이소, 살 것 2개" style="position:absolute;left:250px;top:170px;display:flex;align-items:center;gap:6px;height:34px;padding:0 6px 0 12px;border-radius:10px;border:1px solid #2C333C;background:#1E232A;color:#F2F4F6;font-size:13px;font-weight:700">다이소<span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:13px;min-width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;background:#C8F25A;color:#111418">2</span></button><button aria-label="올리브영, 살 것 1개" style="position:absolute;left:26px;top:380px;display:flex;align-items:center;gap:6px;height:34px;padding:0 6px 0 12px;border-radius:10px;border:1px solid #2C333C;background:#1E232A;color:#F2F4F6;font-size:13px;font-weight:700">올리브영<span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:13px;min-width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;background:#C8F25A;color:#111418">1</span></button>
+<div aria-hidden="true" style="position:absolute;left:153px;top:437px;width:16px;height:16px;border-radius:50%;background:#F2F4F6;border:3px solid #111418;box-shadow:0 0 0 2px #F2F4F6"></div><a href="Register.dc.html" aria-label="사야 할 것 추가" style="position:absolute;right:16px;top:428px;width:56px;height:56px;border-radius:18px;background:#C8F25A;display:flex;align-items:center;justify-content:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111418" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+<section aria-label="선택한 지점" style="position:absolute;left:12px;right:12px;top:500px;bottom:96px;background:#1E232A;border:1px solid #2C333C;border-radius:18px;padding:8px 18px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px">
+<div aria-hidden="true" style="width:36px;height:4px;border-radius:2px;background:#3A424C;align-self:center"></div>
+<div style="display:flex;justify-content:space-between;align-items:baseline"><strong style="font-size:18px">다이소 ○○점</strong><span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:17px;color:#C8F25A">120m</span></div>
+<div style="border-top:1.5px dashed #2C333C"></div>
+<ul style="list-style:none;margin:0;padding:0"><li><label class="row" style="display:flex;align-items:center;gap:12px;min-height:44px;font-size:16px;cursor:pointer"><input class="ck" type="checkbox"><span class="box"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10" stroke="#111418" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span class="txt">건전지 AA</span><span aria-hidden="true" style="margin-left:auto;width:32px;height:32px;border-radius:6px;background:#2C333C;flex:none"></span></label></li><li><label class="row" style="display:flex;align-items:center;gap:12px;min-height:44px;font-size:16px;cursor:pointer"><input class="ck" type="checkbox"><span class="box"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10" stroke="#111418" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span class="txt">수세미</span></label></li></ul>
+<div style="margin-top:auto"><div style="border-top:1.5px dashed #2C333C"></div></div>
+<div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#A3ABB5"><span>생활용품 · 서울 ○○구 ○○로</span><a href="HomeDetail.dc.html" style="display:flex;align-items:center;min-height:36px;font-weight:700;color:#F2F4F6">자세히</a></div>
+</section>
+<nav aria-label="하단 탭" style="position:absolute;left:0;right:0;bottom:0;height:84px;box-sizing:border-box;padding:6px 8px 24px;display:flex;background:#111418;border-top:1px solid #2C333C"><a href="HomeDark.dc.html" aria-current="page" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;color:#C8F25A;text-decoration:none;font-size:11px;font-weight:700"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C8F25A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"></path><path d="M9 4v14M15 6v14"></path></svg>지도</a><a href="List.dc.html" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;color:#8A929C;text-decoration:none;font-size:11px;font-weight:500"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A929C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"></path><circle cx="4.5" cy="6" r="1"></circle><circle cx="4.5" cy="12" r="1"></circle><circle cx="4.5" cy="18" r="1"></circle></svg>목록</a><a href="Alerts.dc.html" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;color:#8A929C;text-decoration:none;font-size:11px;font-weight:500"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A929C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"></path><path d="M10 21h4"></path></svg>알림</a><a href="Settings.dc.html" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;color:#8A929C;text-decoration:none;font-size:11px;font-weight:500"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A929C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg>설정</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

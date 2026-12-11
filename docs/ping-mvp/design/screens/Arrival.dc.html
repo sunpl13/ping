@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Ping 도착</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@700&display=swap">
+<style>
+body{margin:0;font-family:'Noto Sans KR',system-ui,sans-serif}
+a{color:#A3ABB5}a:hover{color:#F2F4F6}
+button{font-family:inherit}
+a,button,label.row{transition:transform 120ms cubic-bezier(.23,1,.32,1);-webkit-tap-highlight-color:transparent}
+a:active,button:active{transform:scale(.97)}
+.ck{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.box{width:22px;height:22px;border-radius:6px;border:1.8px solid #8A929C;box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;transition:background-color 150ms cubic-bezier(.23,1,.32,1),border-color 150ms cubic-bezier(.23,1,.32,1),transform 150ms cubic-bezier(.23,1,.32,1)}
+.box path{stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset 180ms cubic-bezier(.23,1,.32,1) 40ms}
+.ck:checked+.box{background:#C8F25A;border-color:#C8F25A;animation:pop 200ms cubic-bezier(.23,1,.32,1)}
+.ck:checked+.box path{stroke-dashoffset:0}
+.ck:focus-visible+.box{outline:2px solid #C8F25A;outline-offset:2px}
+label.row:active .box{transform:scale(.9)}
+.txt{background:linear-gradient(#8A929C,#8A929C) left 55%/0% 1.5px no-repeat;transition:background-size 200ms cubic-bezier(.23,1,.32,1),color 200ms cubic-bezier(.23,1,.32,1)}
+.ck:checked~.txt{background-size:100% 1.5px;color:#8A929C}
+@keyframes pop{from{transform:scale(.88)}to{transform:scale(1)}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes slidein{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:color,background-color,border-color,opacity,background-size,stroke-dashoffset!important}a:active,button:active,label.row:active .box{transform:none}}
+.memo{counter-reset:total done}.ck{counter-increment:total}.ck:checked{counter-increment:total done}
+.tally::before{content:counter(total) "개 중 " counter(done) "개 샀어요"}
+.gdone{opacity:0;transform:scale(.9);transition:opacity 180ms cubic-bezier(.23,1,.32,1),transform 180ms cubic-bezier(.23,1,.32,1)}
+.grp:not(:has(.ck:not(:checked))) .gdone{opacity:1;transform:none}
+.alldone{opacity:0;transform:translateY(8px);transition:opacity 220ms cubic-bezier(.23,1,.32,1),transform 220ms cubic-bezier(.23,1,.32,1)}
+.arr:not(:has(.ck:not(:checked))) .alldone{opacity:1;transform:none}
+@keyframes ping{0%{transform:scale(.4);opacity:.9}100%{transform:scale(1.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none!important}}
+</style>
+</helmet>
+<div style="position:relative;width:390px;height:844px;box-sizing:border-box;background:#111418;color:#F2F4F6;display:flex;flex-direction:column">
+
+<div aria-hidden="true" style="position:relative;height:220px;flex:none;overflow:hidden;background:#111418">
+<div style="position:absolute;left:-20px;top:120px;width:440px;height:18px;background:#1E232A;transform:rotate(-6deg)"></div>
+<div style="position:absolute;left:230px;top:-20px;width:16px;height:280px;background:#1E232A"></div>
+<div style="position:absolute;left:40px;top:40px;width:120px;height:60px;background:#171B21;border-radius:6px"></div>
+<div style="position:absolute;left:180px;top:88px;width:56px;height:56px;display:flex;align-items:center;justify-content:center">
+<div class="pulse" style="position:absolute;inset:0;border-radius:50%;background:rgba(200,242,90,.35);animation:ping 1.8s ease-out infinite"></div>
+<div style="position:relative;width:26px;height:26px;border-radius:50%;background:#C8F25A;border:4px solid #111418"></div>
+</div>
+<div style="position:absolute;left:0;right:0;bottom:0;height:60px;background:linear-gradient(transparent,#111418)"></div>
+</div>
+<a href="HomeDark.dc.html" aria-label="닫기" style="position:absolute;top:52px;left:12px;width:44px;height:44px;border-radius:12px;background:#1E232A;display:flex;align-items:center;justify-content:center">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F2F4F6" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+</a>
+
+<div style="flex:1;padding:0 20px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px">
+<h1 style="margin:0;font-size:24px;font-weight:700">다이소 ○○점</h1>
+<span style="font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;color:#C8F25A">48m</span>
+</div>
+<span style="font-size:13px;color:#A3ABB5">생활용품 · 서울 ○○구 ○○로 12</span>
+</div>
+
+<div class="arr" style="display:flex;flex-direction:column;gap:8px">
+<div style="background:#1E232A;border:1px solid #2C333C;border-radius:18px;padding:6px 18px">
+<ul style="list-style:none;margin:0;padding:0"><li><label class="row" style="display:flex;align-items:center;gap:12px;min-height:52px;font-size:17px;cursor:pointer"><input class="ck" type="checkbox" defaultChecked="{{ true }}"><span class="box"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10" stroke="#111418" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span class="txt">건전지 AA</span><span aria-hidden="true" style="margin-left:auto;width:32px;height:32px;border-radius:6px;background:#2C333C;flex:none"></span></label></li><li><label class="row" style="display:flex;align-items:center;gap:12px;min-height:52px;font-size:17px;cursor:pointer"><input class="ck" type="checkbox"><span class="box"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10" stroke="#111418" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span class="txt">수세미</span></label></li></ul></div>
+<div class="alldone" role="status" style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#C8F25A"><span class="box" style="background:#C8F25A;border-color:#C8F25A;width:18px;height:18px"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10" stroke="#111418" stroke-width="3.2" fill="none" stroke-linecap="round" style="stroke-dashoffset:0"></path></svg></span>다 샀어요! 다이소 알림을 멈출게요</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:4px">
+<button style="height:56px;border-radius:14px;border:0;background:#C8F25A;color:#111418;font-weight:700;font-size:17px">모두 샀어요</button>
+<button style="height:44px;border:0;background:transparent;color:#A3ABB5;font-size:14px">이 지점은 그만 알리기</button>
+</div>
+
+<div style="margin-top:auto;margin-bottom:28px;display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;border:1px solid #2C333C">
+<div aria-hidden="true" style="width:56px;height:56px;border-radius:10px;background:#1E232A;flex:none"></div>
+<div style="display:flex;flex-direction:column;gap:4px;min-width:0">
+<span style="font-size:11px;color:#A3ABB5;font-weight:700">광고</span>
+<span style="font-size:13px;color:#A3ABB5">네이티브 광고 카드 (AdMob)</span>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

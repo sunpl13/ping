@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Ping 등록</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@700&display=swap">
+<style>
+body{margin:0;font-family:'Noto Sans KR',system-ui,sans-serif}
+a{color:#A3ABB5}a:hover{color:#F2F4F6}
+button{font-family:inherit}
+input[type=text]{font-family:inherit;font-size:16px;color:#F2F4F6;background:transparent;border:0;outline:none;flex:1;min-width:0;padding:0}
+input::placeholder{color:#8A929C}
+a,button,label.row{transition:transform 120ms cubic-bezier(.23,1,.32,1);-webkit-tap-highlight-color:transparent}
+a:active,button:active{transform:scale(.97)}
+.ck{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.box{width:22px;height:22px;border-radius:6px;border:1.8px solid #8A929C;box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;transition:background-color 150ms cubic-bezier(.23,1,.32,1),border-color 150ms cubic-bezier(.23,1,.32,1),transform 150ms cubic-bezier(.23,1,.32,1)}
+.box path{stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset 180ms cubic-bezier(.23,1,.32,1) 40ms}
+.ck:checked+.box{background:#C8F25A;border-color:#C8F25A;animation:pop 200ms cubic-bezier(.23,1,.32,1)}
+.ck:checked+.box path{stroke-dashoffset:0}
+.ck:focus-visible+.box{outline:2px solid #C8F25A;outline-offset:2px}
+label.row:active .box{transform:scale(.9)}
+.txt{background:linear-gradient(#8A929C,#8A929C) left 55%/0% 1.5px no-repeat;transition:background-size 200ms cubic-bezier(.23,1,.32,1),color 200ms cubic-bezier(.23,1,.32,1)}
+.ck:checked~.txt{background-size:100% 1.5px;color:#8A929C}
+@keyframes pop{from{transform:scale(.88)}to{transform:scale(1)}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes slidein{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+.field{border:1.5px solid #2C333C;transition:border-color 150ms cubic-bezier(.23,1,.32,1)}.field:focus-within{border-color:#C8F25A}
+.chip{border:1px solid #2C333C;background:transparent;color:#F2F4F6;font-weight:500;cursor:pointer;transition:background-color 150ms cubic-bezier(.23,1,.32,1),border-color 150ms cubic-bezier(.23,1,.32,1),color 150ms,transform 120ms cubic-bezier(.23,1,.32,1)}
+.chip.on{background:#C8F25A;border-color:#C8F25A;color:#111418;font-weight:700;animation:pop 200ms cubic-bezier(.23,1,.32,1)}
+.irow.new{animation:rowin 240ms cubic-bezier(.23,1,.32,1) both}
+.irow.out{opacity:0;transform:translateX(24px) scale(.97);transition:opacity 160ms cubic-bezier(.23,1,.32,1),transform 160ms cubic-bezier(.23,1,.32,1)}
+.save{transition:opacity 150ms,transform 120ms cubic-bezier(.23,1,.32,1)}.save.off{opacity:.4;pointer-events:none}
+@keyframes rowin{from{opacity:0;transform:translateY(-8px) scale(.97)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:color,background-color,border-color,opacity,background-size,stroke-dashoffset!important}a:active,button:active,label.row:active .box{transform:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#111418;color:#F2F4F6;display:flex;flex-direction:column">
+
+<div style="display:flex;align-items:center;gap:8px;padding:52px 12px 8px">
+<a href="HomeDark.dc.html" aria-label="뒤로" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2F4F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+</a>
+<h1 style="margin:0;font-size:18px;font-weight:700">사야 할 것 추가</h1>
+</div>
+
+<div style="flex:1;padding:8px 20px 0;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<label for="brand" style="font-size:14px;font-weight:700">어디서 살까요?</label>
+<div class="field" style="display:flex;align-items:center;height:52px;padding:0 16px;border-radius:14px;background:#1E232A">
+<input id="brand" type="text" value="{{brand}}" onChange="{{onBrand}}" placeholder="예: 다이소">
+</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="4"><button class="chip {{c.cls}}" aria-pressed="{{c.on}}" onClick="{{c.pick}}" style="height:36px;padding:0 14px;border-radius:999px;font-size:14px">{{c.name}}</button></sc-for>
+</div>
+<div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#A3ABB5">
+<span style="flex:none">최근</span>
+<span>아트박스 · 세탁소 · 메가커피</span>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:10px">
+<span style="font-size:14px;font-weight:700">무엇을 살까요?</span>
+<sc-for list="{{items}}" as="it" hint-placeholder-count="2"><div class="field irow {{it.cls}}" style="display:flex;align-items:center;gap:8px;height:60px;padding:0 4px 0 16px;border-radius:14px;background:#1E232A">
+<input type="text" value="{{it.text}}" onChange="{{it.onText}}" placeholder="예: 건전지 AA" aria-label="{{it.label}}">
+<button aria-label="사진 붙이기" style="width:44px;height:44px;flex:none;border-radius:10px;border:1px dashed #4A535E;background:transparent;display:flex;align-items:center;justify-content:center">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A3ABB5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
+</button>
+<button aria-label="{{it.delLabel}}" onClick="{{it.remove}}" style="width:44px;height:44px;flex:none;border:0;background:transparent;display:flex;align-items:center;justify-content:center">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8A929C" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+</button>
+</div></sc-for>
+<button onClick="{{add}}" style="display:flex;align-items:center;gap:8px;height:48px;padding:0 16px;border-radius:14px;border:1px dashed #2C333C;background:transparent;color:#A3ABB5;font-size:15px">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3ABB5" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>품목 추가
+</button>
+</div>
+</div>
+
+<div style="padding:12px 20px 0">
+<a href="HomeToast.dc.html" class="save {{saveCls}}" style="display:flex;align-items:center;justify-content:center;height:56px;border-radius:14px;background:#C8F25A;color:#111418;font-weight:700;font-size:17px;text-decoration:none">저장</a>
+</div>
+<div style="margin:12px 20px 28px;height:50px;border-radius:8px;border:1px solid #2C333C;display:flex;align-items:center;justify-content:center;font-size:12px;color:#8A929C">배너 광고 (AdMob 320×50)</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const st = this.state || {};
+const brand = st.brand !== undefined ? st.brand : '다이소';
+const items = st.items || [{ id: 1, text: '건전지 AA' }, { id: 2, text: '수세미' }];
+const nextId = st.nextId || 3;
+const setItems = (fn) => this.setState((s) => ({ items: fn((s && s.items) || items) }));
+const ready = brand.trim() !== '' && items.some((x) => !x.out && x.text.trim() !== '');
+return {
+brand: brand,
+onBrand: (e) => this.setState({ brand: e.target.value }),
+chips: ['다이소', '올리브영', '이마트', '약국'].map((name) => ({
+name: name, on: brand === name, cls: brand === name ? 'on' : '',
+pick: () => this.setState({ brand: name })
+})),
+items: items.map((it, i) => ({
+text: it.text, label: '품목 ' + (i + 1), delLabel: (it.text || '빈 품목') + ' 지우기',
+cls: it.out ? 'out' : (it.isNew ? 'new' : ''),
+onText: (e) => { const v = e.target.value; setItems((xs) => xs.map((x) => x.id === it.id ? { ...x, text: v } : x)); },
+remove: () => {
+setItems((xs) => xs.map((x) => x.id === it.id ? { ...x, out: true } : x));
+setTimeout(() => setItems((xs) => xs.filter((x) => x.id !== it.id)), 170);
+}
+})),
+add: () => this.setState({ items: items.concat([{ id: nextId, text: '', isNew: true }]), nextId: nextId + 1 }),
+saveCls: ready ? '' : 'off'
+};
+}
+}
+</script>
+</body>
+</html>

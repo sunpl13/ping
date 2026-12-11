@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Ping 알림 내역</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@700&display=swap">
+<style>
+body{margin:0;font-family:'Noto Sans KR',system-ui,sans-serif}
+a{color:#A3ABB5}a:hover{color:#F2F4F6}
+button{font-family:inherit}
+a,button,label.row{transition:transform 120ms cubic-bezier(.23,1,.32,1);-webkit-tap-highlight-color:transparent}
+a:active,button:active{transform:scale(.97)}
+.ck{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.box{width:22px;height:22px;border-radius:6px;border:1.8px solid #8A929C;box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;transition:background-color 150ms cubic-bezier(.23,1,.32,1),border-color 150ms cubic-bezier(.23,1,.32,1),transform 150ms cubic-bezier(.23,1,.32,1)}
+.box path{stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset 180ms cubic-bezier(.23,1,.32,1) 40ms}
+.ck:checked+.box{background:#C8F25A;border-color:#C8F25A;animation:pop 200ms cubic-bezier(.23,1,.32,1)}
+.ck:checked+.box path{stroke-dashoffset:0}
+.ck:focus-visible+.box{outline:2px solid #C8F25A;outline-offset:2px}
+label.row:active .box{transform:scale(.9)}
+.txt{background:linear-gradient(#8A929C,#8A929C) left 55%/0% 1.5px no-repeat;transition:background-size 200ms cubic-bezier(.23,1,.32,1),color 200ms cubic-bezier(.23,1,.32,1)}
+.ck:checked~.txt{background-size:100% 1.5px;color:#8A929C}
+@keyframes pop{from{transform:scale(.88)}to{transform:scale(1)}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes slidein{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:color,background-color,border-color,opacity,background-size,stroke-dashoffset!important}a:active,button:active,label.row:active .box{transform:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#111418;color:#F2F4F6;display:flex;flex-direction:column">
+<div style="padding:56px 20px 12px"><h1 style="margin:0;font-size:22px;font-weight:700">알림</h1></div>
+<div style="flex:1;overflow:auto"><a href="Arrival.dc.html" style="position:relative;display:flex;gap:12px;padding:16px 16px 16px 20px;border-bottom:1px solid #1E232A;color:#F2F4F6;text-decoration:none"><span aria-label="새 알림" style="position:absolute;left:6px;top:24px;width:6px;height:6px;border-radius:50%;background:#C8F25A"></span>
+<span aria-hidden="true" style="width:36px;height:36px;border-radius:10px;background:#1E232A;flex:none;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C8F25A" stroke-width="1.8" stroke-linecap="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"></path><path d="M10 21h4"></path></svg></span>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font-size:15px;font-weight:700">다이소 ○○역점이 100m 안에 있어요</span><span style="font-size:13px;color:#A3ABB5">사려던 건전지 AA 외 1개</span></div>
+<span style="font-size:12px;color:#8A929C;white-space:nowrap">18:20</span></a><a href="Arrival.dc.html" style="position:relative;display:flex;gap:12px;padding:16px 16px 16px 20px;border-bottom:1px solid #1E232A;color:#F2F4F6;text-decoration:none">
+<span aria-hidden="true" style="width:36px;height:36px;border-radius:10px;background:#1E232A;flex:none;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3ABB5" stroke-width="1.8" stroke-linecap="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"></path><path d="M10 21h4"></path></svg></span>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font-size:15px;font-weight:500">근처에 다이소·올리브영이 있어요</span><span style="font-size:13px;color:#A3ABB5">사려던 것 3개</span></div>
+<span style="font-size:12px;color:#8A929C;white-space:nowrap">어제 12:05</span></a><a href="Arrival.dc.html" style="position:relative;display:flex;gap:12px;padding:16px 16px 16px 20px;border-bottom:1px solid #1E232A;color:#F2F4F6;text-decoration:none">
+<span aria-hidden="true" style="width:36px;height:36px;border-radius:10px;background:#1E232A;flex:none;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3ABB5" stroke-width="1.8" stroke-linecap="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"></path><path d="M10 21h4"></path></svg></span>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font-size:15px;font-weight:500">올리브영 ○○점이 100m 안에 있어요</span><span style="font-size:13px;color:#A3ABB5">사려던 선크림</span></div>
+<span style="font-size:12px;color:#8A929C;white-space:nowrap">12.08</span></a><a href="Arrival.dc.html" style="position:relative;display:flex;gap:12px;padding:16px 16px 16px 20px;border-bottom:1px solid #1E232A;color:#F2F4F6;text-decoration:none">
+<span aria-hidden="true" style="width:36px;height:36px;border-radius:10px;background:#1E232A;flex:none;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3ABB5" stroke-width="1.8" stroke-linecap="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"></path><path d="M10 21h4"></path></svg></span>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font-size:15px;font-weight:500">이마트 ○○점이 300m 안에 있어요</span><span style="font-size:13px;color:#A3ABB5">사려던 우유 외 2개</span></div>
+<span style="font-size:12px;color:#8A929C;white-space:nowrap">12.06</span></a>
+<p style="margin:0;padding:20px;font-size:12px;color:#8A929C;text-align:center">최근 30일 동안 받은 알림만 보여요</p></div>
+<nav aria-label="하단 탭" style="flex:none;height:84px;box-sizing:border-box;padding:6px 8px 24px;display:flex;background:#111418;border-top:1px solid #2C333C"><a href="HomeDark.dc.html" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;color:#8A929C;text-decoration:none;font-size:11px;font-weight:500"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A929C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"></path><path d="M9 4v14M15 6v14"></path></svg>지도</a><a href="List.dc.html" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;color:#8A929C;text-decoration:none;font-size:11px;font-weight:500"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A929C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"></path><circle cx="4.5" cy="6" r="1"></circle><circle cx="4.5" cy="12" r="1"></circle><circle cx="4.5" cy="18" r="1"></circle></svg>목록</a><a href="Alerts.dc.html" aria-current="page" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;color:#C8F25A;text-decoration:none;font-size:11px;font-weight:700"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C8F25A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"></path><path d="M10 21h4"></path></svg>알림</a><a href="Settings.dc.html" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;color:#8A929C;text-decoration:none;font-size:11px;font-weight:500"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A929C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg>설정</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
