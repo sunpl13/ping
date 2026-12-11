@@ -50,9 +50,13 @@ describe('shouldNotify', () => {
     activeBrandNorms: new Set(['다이소']),
   };
   it('통과', () => expect(shouldNotify('p1', '다이소', base)).toEqual({ ok: true }));
-  it('시간대 밖', () => expect(shouldNotify('p1', '다이소', { ...base, now: at(23) })).toEqual({ ok: false, reason: 'window' }));
+  it('시간대 밖', () =>
+    expect(shouldNotify('p1', '다이소', { ...base, now: at(23) })).toEqual({ ok: false, reason: 'window' }));
   it('그만 알린 지점', () =>
-    expect(shouldNotify('p1', '다이소', { ...base, mutedPlaceIds: new Set(['p1']) })).toEqual({ ok: false, reason: 'muted' }));
+    expect(shouldNotify('p1', '다이소', { ...base, mutedPlaceIds: new Set(['p1']) })).toEqual({
+      ok: false,
+      reason: 'muted',
+    }));
   it('다른 지점은 여전히 통과', () =>
     expect(shouldNotify('p2', '다이소', { ...base, mutedPlaceIds: new Set(['p1']) })).toEqual({ ok: true }));
   it('다 산 브랜드', () => expect(shouldNotify('p1', '올리브영', base)).toEqual({ ok: false, reason: 'done' }));

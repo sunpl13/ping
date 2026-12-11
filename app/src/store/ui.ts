@@ -16,6 +16,9 @@ interface UiState {
   /** 저장소가 바뀌면 올려서 화면이 다시 읽게 한다 */
   dataVersion: number;
   bumpData: () => void;
+  /** 마지막 지점 불러오기 결과 */
+  placesStatus: 'idle' | 'ok' | 'partial' | 'error';
+  setPlacesStatus: (s: UiState['placesStatus']) => void;
 }
 
 let seq = 0;
@@ -26,4 +29,6 @@ export const useUi = create<UiState>((set) => ({
   hideToast: (id) => set((s) => (s.toast?.id === id ? { toast: null } : s)),
   dataVersion: 0,
   bumpData: () => set((s) => ({ dataVersion: s.dataVersion + 1 })),
+  placesStatus: 'idle',
+  setPlacesStatus: (placesStatus) => set({ placesStatus }),
 }));

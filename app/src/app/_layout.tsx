@@ -1,8 +1,4 @@
-import {
-  NotoSansKR_400Regular,
-  NotoSansKR_500Medium,
-  NotoSansKR_700Bold,
-} from '@expo-google-fonts/noto-sans-kr';
+import { NotoSansKR_400Regular, NotoSansKR_500Medium, NotoSansKR_700Bold } from '@expo-google-fonts/noto-sans-kr';
 import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
@@ -67,7 +63,12 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: colors.bg },
         }}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="onboarding/[step]" options={{ animation: 'fade', gestureEnabled: false }} />
+        <Stack.Screen name="register" options={{ presentation: 'modal' }} />
         <Stack.Screen name="arrival/[placeId]" />
+        <Stack.Screen name="brand/[id]" />
+        <Stack.Screen name="terms/[kind]" />
+        <Stack.Screen name="request" options={{ presentation: 'modal' }} />
         <Stack.Screen name="debug" options={{ headerShown: true, title: '지오펜스 확인' }} />
       </Stack>
     </GestureHandlerRootView>

@@ -25,7 +25,11 @@ export function memoryDb(): Db {
       const r = db.prepare(sql).run(...params);
       return { changes: Number(r.changes), lastInsertRowId: Number(r.lastInsertRowid) };
     },
-    all: <T>(sql: string, ...params: Param[]) => db.prepare(sql).all(...params).map((r) => plain<T>(r) as T),
+    all: <T>(sql: string, ...params: Param[]) =>
+      db
+        .prepare(sql)
+        .all(...params)
+        .map((r) => plain<T>(r) as T),
     first: <T>(sql: string, ...params: Param[]) => plain<T>(db.prepare(sql).get(...params)),
     tx: (fn) => {
       if (depth > 0) return fn();

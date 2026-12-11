@@ -5,3 +5,16 @@ export function iGa(word: string): string {
   if (code < 0 || code > 11171) return `${word}가`;
   return code % 28 === 0 ? `${word}가` : `${word}이`;
 }
+
+function hasBatchim(word: string): boolean {
+  const code = word.trim().slice(-1).charCodeAt(0) - 0xac00;
+  return code >= 0 && code <= 11171 && code % 28 !== 0;
+}
+
+/** 을/를 */
+export function eulReul(word: string): string {
+  return `${word}${hasBatchim(word) ? '을' : '를'}`;
+}
+
+/** 조사만: 을/를 */
+export const eulReulOnly = (word: string) => (hasBatchim(word) ? '을' : '를');

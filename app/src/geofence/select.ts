@@ -36,16 +36,14 @@ export function selectRegions(
     .map((p) => ({ p, d: distanceM(me, { latitude: p.lat, longitude: p.lng }) }))
     .sort((a, b) => a.d - b.d || a.p.id.localeCompare(b.p.id))
     .slice(0, MAX_PLACE_REGIONS)
-    .map(
-      ({ p }): Region => ({
-        identifier: placeRegionId(p.id),
-        latitude: p.lat,
-        longitude: p.lng,
-        radius: opts.radiusM,
-        notifyOnEnter: true,
-        notifyOnExit: false,
-      }),
-    );
+    .map(({ p }): Region => ({
+      identifier: placeRegionId(p.id),
+      latitude: p.lat,
+      longitude: p.lng,
+      radius: opts.radiusM,
+      notifyOnEnter: true,
+      notifyOnExit: false,
+    }));
   // 지점이 0개여도 재조회 영역은 둔다. 그래야 새 동네로 가면 다시 받는다.
   if (!opts.activeBrandNorms.size) return [];
   return [

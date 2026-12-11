@@ -31,23 +31,26 @@ export interface RefreshDeps extends EngineDeps {
 }
 
 export type RefreshOutcome =
-  | { status: 'no_brands' }
-  | { status: 'ok'; regions: number; source: 'server' | 'cache'; failedBrands: string[] };
+  { status: 'no_brands' } | { status: 'ok'; regions: number; source: 'server' | 'cache'; failedBrands: string[] };
 
-/** 내 위치 기준으로 지점을 다시 받고(실패하면 캐시) 지오펜스를 다시 등록한다. */
-export async function refreshRegions(me: LatLng, deps: RefreshDeps): Promise<RefreshOutcome> {
+export interface CacheDeps extends EngineDeps {
+  fetchNearby: (me: LatLng, brands: string[]) => Promise<NearbyResult>;
+}
+
+/** 내 위치 기준으로 살 브랜드의 지점을 서버에서 받아 캐시에 넣는다. 실패하면 캐시를 그대로 둔다. */
+export async function updatePlaceCache(
+  me: LatLng,
+  deps: CacheDeps,
+): Promise<{ source: 'server' | 'cache'; failedBrands: string[]; norms: string[] }> {
   const { repo } = deps;
   const brands = repo.activeBrands();
-  if (!brands.length) {
-    await deps.stopGeofencing();
-    return { status: 'no_brands' };
-  }
   const norms = brands.map((b) => b.normName);
-  let source: 'server' | 'cache' = 'cache';
-  let failedBrands: string[] = [];
+  if (!brands.length) return { source: 'cache', failedBrands: [], norms };
   try {
-    const res = await deps.fetchNearby(me, brands.map((b) => b.name));
-    failedBrands = res.failed;
+    const res = await deps.fetchNearby(
+      me,
+      brands.map((b) => b.name),
+    );
     // 서버가 실패한 브랜드는 기존 캐시를 지우지 않는다.
     const okNorms = norms.filter((n) => !res.failed.includes(n));
     repo.replacePlaces(
@@ -66,10 +69,21 @@ export async function refreshRegions(me: LatLng, deps: RefreshDeps): Promise<Ref
         })),
       deps.now().getTime(),
     );
-    source = 'server';
+    return { source: 'server', failedBrands: res.failed, norms };
   } catch {
     // 오프라인이면 이미 받아 둔 지점으로 감시한다(spec.md §5-12).
+    return { source: 'cache', failedBrands: [], norms };
   }
+}
+
+/** 내 위치 기준으로 지점을 다시 받고(실패하면 캐시) 지오펜스를 다시 등록한다. */
+export async function refreshRegions(me: LatLng, deps: RefreshDeps): Promise<RefreshOutcome> {
+  const { repo } = deps;
+  if (!repo.activeBrands().length) {
+    await deps.stopGeofencing();
+    return { status: 'no_brands' };
+  }
+  const { source, failedBrands, norms } = await updatePlaceCache(me, deps);
   const settings = repo.getSettings();
   const regions = selectRegions(me, repo.placesForBrands(norms), {
     mutedPlaceIds: new Set(repo.mutedPlaces().map((m) => m.placeId)),
@@ -146,7 +160,7 @@ export function handleRegionEvent(regionId: string | undefined, enter: boolean, 
     })
     .filter((x): x is BundleBrand => x != null);
 
-  const { title, body } = composeNotification(bundle, settings.radiusM);
+  const { title, body, headline, summary } = composeNotification(bundle, settings.radiusM);
   const commit = () =>
     repo.recordAlert(
       {
@@ -155,6 +169,8 @@ export function handleRegionEvent(regionId: string | undefined, enter: boolean, 
         brandNorms: bundle.map((b) => b.brandNorm),
         brands: bundle.map((b) => b.brandName).join('·'),
         itemsSummary: bundle.flatMap((b) => b.remainingItems).join(', '),
+        title: headline,
+        summary,
       },
       now.getTime(),
     );

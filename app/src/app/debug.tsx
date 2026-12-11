@@ -60,7 +60,13 @@ function Btn({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
-      style={{ backgroundColor: colors.card, borderRadius: 14, paddingHorizontal: 14, minHeight: 44, justifyContent: 'center' }}>
+      style={{
+        backgroundColor: colors.card,
+        borderRadius: 14,
+        paddingHorizontal: 14,
+        minHeight: 44,
+        justifyContent: 'center',
+      }}>
       <Text variant="bodyBold">{label}</Text>
     </Pressable>
   );

@@ -47,6 +47,8 @@ const MIGRATIONS: string[] = [
     place_name TEXT NOT NULL,
     brands TEXT NOT NULL,
     items_summary TEXT NOT NULL,
+    title TEXT NOT NULL DEFAULT '',
+    summary TEXT NOT NULL DEFAULT '',
     fired_at INTEGER NOT NULL
   );
   CREATE TABLE last_alert (

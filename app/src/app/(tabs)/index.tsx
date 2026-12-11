@@ -1,56 +1,77 @@
-import { NaverMapView, type NaverMapViewRef } from '@mj-studio/react-native-naver-map';
-import * as Location from 'expo-location';
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import BottomSheet from '@gorhom/bottom-sheet';
+import { NaverMapMarkerOverlay, NaverMapView, type NaverMapViewRef } from '@mj-studio/react-native-naver-map';
+import { router } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors } from '@/theme';
-import { LocateIcon } from '@/ui/icons';
+import type { Repo } from '@/db/repo';
+import { PlaceSheetContent } from '@/features/map/PlaceSheetContent';
+import { useOnline } from '@/hooks/useOnline';
+import { useRepoQuery } from '@/hooks/useRepoQuery';
+import { buildSpots, type Spot } from '@/places/groups';
+import { dataChanged } from '@/store/actions';
+import { useLocationStore } from '@/store/location';
+import { useUi } from '@/store/ui';
+import { colors, fonts, radius } from '@/theme';
+import { Button } from '@/ui/Button';
+import { LocateIcon, PlusIcon } from '@/ui/icons';
+import { Logo } from '@/ui/Logo';
+import { haptic } from '@/ui/motion';
+import { PressableScale } from '@/ui/PressableScale';
+import { Strip } from '@/ui/Strip';
+import { Text } from '@/ui/text';
 
-// 앱이 켜져 있을 때 내 위치를 5초마다 갱신한다(spec.md §5-4).
-const LOCATION_INTERVAL_MS = 5000;
 const SEOUL_CITY_HALL = { latitude: 37.5666, longitude: 126.9784 };
+const SNAP_POINTS = ['30%', '85%'];
+
+const readMapData = (repo: Repo) => {
+  const brands = repo.listBrands().filter((b) => b.allDoneAt == null && b.items.length > 0);
+  return {
+    brands,
+    places: repo.placesForBrands(brands.map((b) => b.normName)),
+    mutedIds: new Set(repo.mutedPlaces().map((m) => m.placeId)),
+  };
+};
 
 export default function MapScreen() {
   const mapRef = useRef<NaverMapViewRef>(null);
+  const sheetRef = useRef<BottomSheet>(null);
   const insets = useSafeAreaInsets();
-  const [me, setMe] = useState<{ latitude: number; longitude: number } | null>(null);
+  const me = useLocationStore((s) => s.me);
+  const fg = useLocationStore((s) => s.foreground);
+  const bg = useLocationStore((s) => s.background);
+  const placesStatus = useUi((s) => s.placesStatus);
+  const online = useOnline();
+  const { brands, places, mutedIds } = useRepoQuery(readMapData);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [sheetIndex, setSheetIndex] = useState(-1);
+  const centered = useRef(false);
 
+  const spots = useMemo(() => buildSpots(places, brands, mutedIds, me), [places, brands, mutedIds, me]);
+  const selected: Spot | null = spots.find((s) => s.key === selectedKey) ?? null;
+  const remainingTotal = brands.reduce((n, b) => n + b.items.filter((i) => i.checkedAt == null).length, 0);
+
+  // 처음 위치를 얻으면 한 번만 내 위치로 옮긴다.
+  const hasMe = me != null;
   useEffect(() => {
-    let sub: Location.LocationSubscription | undefined;
-    let cancelled = false;
-    let centered = false;
-    (async () => {
-      try {
-        // 온보딩(단계 4)이 생기기 전까지는 여기서 권한을 묻는다.
-        const { status } = await Location.requestForegroundPermissionsAsync();
-        if (status !== 'granted' || cancelled) return;
-        sub = await Location.watchPositionAsync(
-          { accuracy: Location.Accuracy.Balanced, timeInterval: LOCATION_INTERVAL_MS, distanceInterval: 0 },
-          (pos) => {
-            const next = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
-            setMe(next);
-            if (!centered) {
-              centered = true;
-              mapRef.current?.animateCameraTo({ ...next, zoom: 15, duration: 0 });
-            }
-          },
-        );
-        if (cancelled) sub.remove();
-      } catch {
-        // 위치 서비스가 꺼져 있으면 기본 위치(서울시청)에 머문다.
-      }
-    })();
-    return () => {
-      cancelled = true;
-      sub?.remove();
-    };
-  }, []);
+    if (!hasMe || centered.current) return;
+    centered.current = true;
+    const pos = useLocationStore.getState().me;
+    if (pos) mapRef.current?.animateCameraTo({ ...pos, zoom: 15, duration: 0 });
+  }, [hasMe]);
 
-  const goToMe = () => {
-    if (!me) return;
-    mapRef.current?.animateCameraTo({ ...me, zoom: 15, duration: 300 });
+  const select = (spot: Spot) => {
+    haptic.light();
+    setSelectedKey(spot.key);
+    sheetRef.current?.snapToIndex(0);
   };
+
+  const closeSheet = () => {
+    sheetRef.current?.close();
+  };
+
+  const locationDenied = fg === 'denied' || bg === 'denied';
 
   return (
     <View style={styles.root}>
@@ -61,28 +82,118 @@ export default function MapScreen() {
         isNightModeEnabled
         isShowLocationButton={false}
         isShowZoomControls={false}
-        locationOverlay={{
-          isVisible: me != null,
-          position: me ?? undefined,
-          circleRadius: 0,
+        onTapMap={closeSheet}
+        locationOverlay={{ isVisible: me != null, position: me ?? undefined, circleRadius: 0 }}>
+        {spots.map((spot) => {
+          const on = spot.key === selectedKey;
+          const text = `${spot.label} ${spot.remaining}`;
+          return (
+            <NaverMapMarkerOverlay
+              key={`${spot.key}/${on}/${text}/${spot.muted}`}
+              latitude={spot.lat}
+              longitude={spot.lng}
+              anchor={{ x: 0.5, y: 1 }}
+              alpha={spot.muted ? 0.4 : 1}
+              zIndex={on ? 10 : 1}
+              onTap={() => select(spot)}>
+              <View key={`${text}/${on}`} collapsable={false} style={[styles.pin, on && styles.pinOn]}>
+                <Text style={[styles.pinText, { color: on ? colors.onLime : colors.text }]}>
+                  {spot.label}{' '}
+                  <Text style={[styles.pinCount, { color: on ? colors.onLime : colors.lime }]}>{spot.remaining}</Text>
+                </Text>
+              </View>
+            </NaverMapMarkerOverlay>
+          );
+        })}
+      </NaverMapView>
+
+      <SafeAreaView edges={['top']} pointerEvents="box-none">
+        {!online ? <Strip text="인터넷 연결을 확인해 주세요" /> : null}
+        {locationDenied ? (
+          <Strip text="위치를 허용해야 알림이 와요" action="설정 열기" onAction={() => Linking.openSettings()} />
+        ) : null}
+        {online && placesStatus === 'error' && brands.length > 0 ? (
+          <Strip text="매장 정보를 불러오지 못했어요" action="다시 시도" onAction={() => dataChanged()} />
+        ) : null}
+        <View style={styles.topBar} pointerEvents="box-none">
+          <Logo size={24} />
+          <View style={styles.countChip} accessibilityLabel={`살 것 ${remainingTotal}개`}>
+            <Text variant="caption">살 것 </Text>
+            <Text variant="number" color={colors.lime}>
+              {remainingTotal}
+            </Text>
+          </View>
+          <View style={{ flex: 1 }} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="현위치로 이동"
+            onPress={() => me && mapRef.current?.animateCameraTo({ ...me, zoom: 15, duration: 300 })}
+            style={styles.roundBtn}>
+            <LocateIcon color={colors.text} />
+          </Pressable>
+        </View>
+      </SafeAreaView>
+
+      {brands.length === 0 ? (
+        <View style={[styles.empty, { bottom: 24 }]}>
+          <Text variant="bodyBold">사야 할 것을 적어 두면, 근처를 지날 때 알려 드릴게요</Text>
+          <Button label="사야 할 것 적기" onPress={() => router.push('/register')} />
+        </View>
+      ) : null}
+
+      {brands.length > 0 && sheetIndex < 0 ? (
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel="사야 할 것 추가"
+          onPress={() => router.push('/register')}
+          style={[styles.fab, { bottom: 24 }]}>
+          <PlusIcon color={colors.onLime} size={28} strokeWidth={2.2} />
+        </PressableScale>
+      ) : null}
+
+      <BottomSheet
+        ref={sheetRef}
+        index={-1}
+        snapPoints={SNAP_POINTS}
+        enableDynamicSizing={false}
+        enablePanDownToClose
+        onChange={(i) => {
+          if (i >= 0 && i !== sheetIndex) haptic.light();
+          setSheetIndex(i);
+          if (i < 0) setSelectedKey(null);
         }}
-      />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="현위치로 이동"
-        onPress={goToMe}
-        style={[styles.locate, { top: insets.top + 12 }]}>
-        <LocateIcon color={colors.text} />
-      </Pressable>
+        backgroundStyle={{ backgroundColor: colors.card, borderRadius: radius.card }}
+        handleIndicatorStyle={{ backgroundColor: colors.line, width: 40 }}
+        bottomInset={0}
+        topInset={insets.top}>
+        {selected ? (
+          <PlaceSheetContent
+            spot={selected}
+            expanded={sheetIndex >= 1}
+            onExpand={() => sheetRef.current?.snapToIndex(1)}
+          />
+        ) : (
+          <View />
+        )}
+      </BottomSheet>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  locate: {
-    position: 'absolute',
-    right: 16,
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 8 },
+  countChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.card,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    height: 32,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  roundBtn: {
     width: 44,
     height: 44,
     borderRadius: 14,
@@ -91,5 +202,38 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  pin: {
+    paddingHorizontal: 10,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.line,
+    justifyContent: 'center',
+  },
+  pinOn: { backgroundColor: colors.lime, borderColor: colors.lime, transform: [{ scale: 1.1 }] },
+  pinText: { fontFamily: fonts.bold, fontSize: 13 },
+  pinCount: { fontFamily: fonts.number, fontSize: 13 },
+  fab: {
+    position: 'absolute',
+    right: 16,
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    backgroundColor: colors.lime,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  empty: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    gap: 12,
+    padding: 20,
+    borderRadius: radius.card,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.line,
   },
 });

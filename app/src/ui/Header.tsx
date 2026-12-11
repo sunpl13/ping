@@ -9,7 +9,15 @@ import { Text } from './text';
 
 export function Header({ title, back, right }: { title: string; back?: boolean; right?: ReactNode }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: back ? 8 : 20, paddingVertical: 8, minHeight: 56 }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        paddingHorizontal: back ? 8 : 20,
+        paddingVertical: 8,
+        minHeight: 56,
+      }}>
       {back ? (
         <Pressable
           accessibilityRole="button"

@@ -32,20 +32,23 @@ function itemsPhrase(items: string[]): string {
   return `${items[0]} 외 ${items.length - 1}개`;
 }
 
-// spec.md §6 알림 문구(초안)
-export function composeNotification(bundle: BundleBrand[], radiusM: number): { title: string; body: string } {
+// spec.md §6 알림 문구(초안). headline·summary는 알림 내역에 쓴다.
+export function composeNotification(
+  bundle: BundleBrand[],
+  radiusM: number,
+): { title: string; body: string; headline: string; summary: string } {
+  let headline: string;
+  let summary: string;
   if (bundle.length === 1) {
     const b = bundle[0];
-    return {
-      title: `🔔 ${iGa(b.placeName)} ${radiusM}m 안에 있어요`,
-      body: `사려던 ${itemsPhrase(b.remainingItems)}, 지금 들러볼까요?`,
-    };
+    headline = `${iGa(b.placeName)} ${radiusM}m 안에 있어요`;
+    summary = `사려던 ${itemsPhrase(b.remainingItems)}`;
+  } else {
+    const total = bundle.reduce((n, b) => n + b.remainingItems.length, 0);
+    headline = `근처에 ${iGa(bundle.map((b) => b.brandName).join('·'))} 있어요`;
+    summary = `사려던 것 ${total}개`;
   }
-  const total = bundle.reduce((n, b) => n + b.remainingItems.length, 0);
-  return {
-    title: `🔔 근처에 ${iGa(bundle.map((b) => b.brandName).join('·'))} 있어요`,
-    body: `사려던 것 ${total}개, 지금 들러볼까요?`,
-  };
+  return { title: `🔔 ${headline}`, body: `${summary}, 지금 들러볼까요?`, headline, summary };
 }
 
 export function composeToast(bundle: BundleBrand[]): string {

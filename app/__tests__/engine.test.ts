@@ -26,7 +26,11 @@ function setup() {
   let server: NearbyResult | Error = {
     cell: 'x',
     failed: [],
-    places: [serverPlace('d1', '다이소', 0.0002), serverPlace('d2', '다이소', 0.01), serverPlace('o1', '올리브영', 0.0003)],
+    places: [
+      serverPlace('d1', '다이소', 0.0002),
+      serverPlace('d2', '다이소', 0.01),
+      serverPlace('o1', '올리브영', 0.0003),
+    ],
   };
   const deps = {
     repo,
@@ -86,7 +90,10 @@ describe('refreshRegions', () => {
 });
 
 // 등록 직후 무시 시간이 지난 뒤
-const later = <D extends { now: () => Date }>(d: D): D => ({ ...d, now: () => new Date(noon.getTime() + INITIAL_ENTER_GRACE_MS + 1000) });
+const later = <D extends { now: () => Date }>(d: D): D => ({
+  ...d,
+  now: () => new Date(noon.getTime() + INITIAL_ENTER_GRACE_MS + 1000),
+});
 
 describe('등록 직후 진입·지점 0개', () => {
   it('등록할 때 이미 반경 안인 지점의 진입은 잠시 무시한다(OS 초기 진입 이벤트)', async () => {

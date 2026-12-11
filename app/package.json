@@ -62,7 +62,8 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest",
+    "format": "prettier --write \"src/**/*.{ts,tsx}\" \"__tests__/**/*.ts\" index.ts app.config.ts"
   },
   "private": true,
   "jest": {

@@ -8,7 +8,7 @@ import type { LatLng } from '@/lib/geo';
 import { notificationPermission, presentArrival } from '@/notify';
 import { fetchNearby } from '@/places/api';
 
-import { handleRegionEvent, refreshRegions, type RefreshOutcome } from './engine';
+import { handleRegionEvent, refreshRegions, type RefreshOutcome, updatePlaceCache } from './engine';
 import type { Region } from './select';
 
 export const GEOFENCE_TASK = 'ping-geofence';
@@ -41,12 +41,24 @@ let chain: Promise<unknown> = Promise.resolve();
  * 지역을 다시 등록한다. 등록·삭제·체크 완료·그만 알리기·설정 변경·재조회 영역 이탈 때 부른다.
  * 동시에 여러 번 불려도 순서대로 하나씩 돈다.
  */
-export function syncGeofences(me?: LatLng): Promise<RefreshOutcome | { status: 'no_permission' | 'no_location' }> {
-  const run = async () => {
-    const bg = await Location.getBackgroundPermissionsAsync();
-    if (!bg.granted) return { status: 'no_permission' as const };
+export type SyncOutcome =
+  | RefreshOutcome
+  | { status: 'no_location' }
+  | { status: 'no_background'; source: 'server' | 'cache'; failedBrands: string[] };
+
+export function syncGeofences(me?: LatLng): Promise<SyncOutcome> {
+  const run = async (): Promise<SyncOutcome> => {
+    const fg = await Location.getForegroundPermissionsAsync();
+    if (!fg.granted) return { status: 'no_location' };
     const pos = me ?? (await currentPosition());
-    if (!pos) return { status: 'no_location' as const };
+    if (!pos) return { status: 'no_location' };
+    const bg = await Location.getBackgroundPermissionsAsync();
+    if (!bg.granted) {
+      // "항상 허용"이 없으면 지도에 보일 지점만 받고 감시는 하지 않는다.
+      const r = await updatePlaceCache(pos, { repo: getRepo(), now: () => new Date(), fetchNearby });
+      await stopGeofencing().catch(() => {});
+      return { status: 'no_background', source: r.source, failedBrands: r.failedBrands };
+    }
     return refreshRegions(pos, {
       repo: getRepo(),
       now: () => new Date(),

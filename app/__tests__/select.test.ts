@@ -6,7 +6,11 @@ const place = (i: number, brandNorm = '다이소') => ({ id: `p${i}`, brandNorm,
 describe('selectRegions', () => {
   it(`가까운 순 ${MAX_PLACE_REGIONS}개 + 재조회 영역 1개 = 최대 20개`, () => {
     const places = Array.from({ length: 30 }, (_, i) => place(30 - i));
-    const r = selectRegions(me, places, { mutedPlaceIds: new Set(), activeBrandNorms: new Set(['다이소']), radiusM: 100 });
+    const r = selectRegions(me, places, {
+      mutedPlaceIds: new Set(),
+      activeBrandNorms: new Set(['다이소']),
+      radiusM: 100,
+    });
     expect(r).toHaveLength(20);
     expect(r[0].identifier).toBe('place:p1');
     expect(r[18].identifier).toBe('place:p19');

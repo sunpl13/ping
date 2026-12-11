@@ -56,7 +56,12 @@ export function CheckRow({
   const toggle = () => {
     const next = !checked;
     if (!reduced && next) {
-      scale.set(withSequence(withTiming(0.88, { duration: 60 }), withTiming(1, { duration: duration.check - 60, easing: EASE })));
+      scale.set(
+        withSequence(
+          withTiming(0.88, { duration: 60 }),
+          withTiming(1, { duration: duration.check - 60, easing: EASE }),
+        ),
+      );
     }
     haptic.light();
     onToggle(next);
@@ -99,7 +104,15 @@ export function CheckRow({
           <Animated.View
             pointerEvents="none"
             style={[
-              { position: 'absolute', left: 0, right: 0, top: '55%', height: 1.5, backgroundColor: colors.dim, transformOrigin: 'left' },
+              {
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                top: '55%',
+                height: 1.5,
+                backgroundColor: colors.dim,
+                transformOrigin: 'left',
+              },
               strike,
             ]}
           />
@@ -134,7 +147,9 @@ export function SelectCircle({ selected }: { selected: boolean }) {
 }
 
 export function DashedDivider() {
-  return <View style={{ borderBottomWidth: 1.5, borderStyle: 'dashed', borderColor: colors.line, marginVertical: 8 }} />;
+  return (
+    <View style={{ borderBottomWidth: 1.5, borderStyle: 'dashed', borderColor: colors.line, marginVertical: 8 }} />
+  );
 }
 
 export function Badge({ label }: { label: string }) {

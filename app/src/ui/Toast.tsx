@@ -65,7 +65,9 @@ export function ToastHost() {
         <Animated.View
           key={toast.id}
           entering={reduced ? FadeIn.duration(duration.toastIn) : SlideInDown.duration(duration.toastIn).easing(EASE)}
-          exiting={reduced ? FadeOut.duration(duration.toastOut) : SlideOutDown.duration(duration.toastOut).easing(EASE)}
+          exiting={
+            reduced ? FadeOut.duration(duration.toastOut) : SlideOutDown.duration(duration.toastOut).easing(EASE)
+          }
           accessibilityLiveRegion="polite"
           style={[
             {

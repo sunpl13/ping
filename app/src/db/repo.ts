@@ -40,6 +40,8 @@ export interface AlertEntry {
   placeName: string;
   brands: string;
   itemsSummary: string;
+  title: string;
+  summary: string;
   firedAt: number;
 }
 
@@ -142,9 +144,10 @@ export function createRepo(db: Db) {
     },
     /** 아직 살 품목이 남은 브랜드(지오펜스·핀 대상) */
     activeBrands(): Brand[] {
-      return loadBrands(
-        'WHERE id IN (SELECT brand_id FROM items WHERE checked_at IS NULL)',
-      ).map((b) => ({ ...b, items: b.items.filter((i) => i.checkedAt == null) }));
+      return loadBrands('WHERE id IN (SELECT brand_id FROM items WHERE checked_at IS NULL)').map((b) => ({
+        ...b,
+        items: b.items.filter((i) => i.checkedAt == null),
+      }));
     },
     /**
      * 브랜드와 품목을 저장한다. 같은 정규화 이름이 있으면 그 브랜드에 품목을 합친다(spec.md §5-2).
@@ -244,7 +247,9 @@ export function createRepo(db: Db) {
     },
     recentBrands(): string[] {
       return db
-        .all<{ name: string }>(`SELECT name FROM recent_brands ORDER BY used_at DESC, rowid DESC LIMIT ${RECENT_BRANDS_MAX}`)
+        .all<{ name: string }>(
+          `SELECT name FROM recent_brands ORDER BY used_at DESC, rowid DESC LIMIT ${RECENT_BRANDS_MAX}`,
+        )
         .map((r) => r.name);
     },
 
@@ -275,7 +280,10 @@ export function createRepo(db: Db) {
     placesForBrands(brandNorms: string[]): CachedPlace[] {
       if (!brandNorms.length) return [];
       return db
-        .all<PlaceRow>(`SELECT * FROM places_cache WHERE brand_norm IN (${placeholders(brandNorms.length)})`, ...brandNorms)
+        .all<PlaceRow>(
+          `SELECT * FROM places_cache WHERE brand_norm IN (${placeholders(brandNorms.length)})`,
+          ...brandNorms,
+        )
         .map(toPlace);
     },
     /** 같은 지점이 두 브랜드로 저장돼 있으면 하나만 돌려준다(복합 매장은 placesAt 사용) */
@@ -286,31 +294,53 @@ export function createRepo(db: Db) {
 
     // ── 그만 알린 지점 ──
     mutePlace(placeId: string, placeName: string, now: number) {
-      db.run('INSERT OR REPLACE INTO muted_places (place_id, place_name, muted_at) VALUES (?, ?, ?)', placeId, placeName, now);
+      db.run(
+        'INSERT OR REPLACE INTO muted_places (place_id, place_name, muted_at) VALUES (?, ?, ?)',
+        placeId,
+        placeName,
+        now,
+      );
     },
     unmutePlace(placeId: string) {
       db.run('DELETE FROM muted_places WHERE place_id = ?', placeId);
     },
     mutedPlaces(): MutedPlace[] {
       return db
-        .all<{ place_id: string; place_name: string; muted_at: number }>('SELECT * FROM muted_places ORDER BY muted_at DESC')
+        .all<{ place_id: string; place_name: string; muted_at: number }>(
+          'SELECT * FROM muted_places ORDER BY muted_at DESC',
+        )
         .map((r) => ({ placeId: r.place_id, placeName: r.place_name, mutedAt: r.muted_at }));
     },
 
     // ── 알림 기록 ──
     lastAlerts(): Map<string, number> {
       return new Map(
-        db.all<{ brand_norm: string; fired_at: number }>('SELECT * FROM last_alert').map((r) => [r.brand_norm, r.fired_at]),
+        db
+          .all<{ brand_norm: string; fired_at: number }>('SELECT * FROM last_alert')
+          .map((r) => [r.brand_norm, r.fired_at]),
       );
     },
-    recordAlert(e: { placeId: string; placeName: string; brandNorms: string[]; brands: string; itemsSummary: string }, now: number) {
+    recordAlert(
+      e: {
+        placeId: string;
+        placeName: string;
+        brandNorms: string[];
+        brands: string;
+        itemsSummary: string;
+        title?: string;
+        summary?: string;
+      },
+      now: number,
+    ) {
       db.tx(() => {
         db.run(
-          'INSERT INTO alert_log (place_id, place_name, brands, items_summary, fired_at) VALUES (?, ?, ?, ?, ?)',
+          'INSERT INTO alert_log (place_id, place_name, brands, items_summary, title, summary, fired_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
           e.placeId,
           e.placeName,
           e.brands,
           e.itemsSummary,
+          e.title ?? '',
+          e.summary ?? '',
           now,
         );
         for (const b of e.brandNorms) {
@@ -324,16 +354,24 @@ export function createRepo(db: Db) {
     },
     listAlerts(now: number): AlertEntry[] {
       return db
-        .all<{ id: number; place_id: string; place_name: string; brands: string; items_summary: string; fired_at: number }>(
-          'SELECT * FROM alert_log WHERE fired_at >= ? ORDER BY fired_at DESC, id DESC',
-          now - ALERT_KEEP_MS,
-        )
+        .all<{
+          id: number;
+          place_id: string;
+          place_name: string;
+          brands: string;
+          items_summary: string;
+          title: string;
+          summary: string;
+          fired_at: number;
+        }>('SELECT * FROM alert_log WHERE fired_at >= ? ORDER BY fired_at DESC, id DESC', now - ALERT_KEEP_MS)
         .map((r) => ({
           id: r.id,
           placeId: r.place_id,
           placeName: r.place_name,
           brands: r.brands,
           itemsSummary: r.items_summary,
+          title: r.title,
+          summary: r.summary,
           firedAt: r.fired_at,
         }));
     },
@@ -373,7 +411,16 @@ export function createRepo(db: Db) {
     /** 내 데이터 모두 지우기. 설정과 온보딩 완료 여부는 남긴다. */
     wipeUserData() {
       db.tx(() => {
-        for (const t of ['items', 'brands', 'recent_brands', 'places_cache', 'muted_places', 'alert_log', 'last_alert', 'sent_brand_requests']) {
+        for (const t of [
+          'items',
+          'brands',
+          'recent_brands',
+          'places_cache',
+          'muted_places',
+          'alert_log',
+          'last_alert',
+          'sent_brand_requests',
+        ]) {
           db.run(`DELETE FROM ${t}`);
         }
       });

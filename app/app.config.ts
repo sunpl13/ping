@@ -7,7 +7,8 @@ if (!NAVER_MAP_CLIENT_ID) {
   console.warn('[ping] NAVER_MAP_CLIENT_ID가 비어 있습니다. 지도가 뜨지 않습니다.');
 }
 
-const LOCATION_ALWAYS = '매장 근처를 지날 때 알려 드리려면 위치가 필요해요. 앱을 닫아도 알림을 받으려면 "항상 허용"을 골라 주세요.';
+const LOCATION_ALWAYS =
+  '매장 근처를 지날 때 알려 드리려면 위치가 필요해요. 앱을 닫아도 알림을 받으려면 "항상 허용"을 골라 주세요.';
 const LOCATION_WHEN_IN_USE = '지도에서 내 주변 매장을 보여 드리려면 위치가 필요해요.';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
@@ -51,10 +52,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-router',
     'expo-dev-client',
     'expo-sqlite',
-    [
-      'expo-splash-screen',
-      { backgroundColor: '#111418', image: './assets/images/splash-icon.png', imageWidth: 76 },
-    ],
+    ['expo-splash-screen', { backgroundColor: '#111418', image: './assets/images/splash-icon.png', imageWidth: 76 }],
     ['@mj-studio/react-native-naver-map', { client_id: NAVER_MAP_CLIENT_ID }],
     [
       'expo-location',

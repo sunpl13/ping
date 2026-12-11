@@ -17,9 +17,7 @@ export function cooldownPassed(now: Date, lastFiredAt: number | undefined, coold
   if (cooldown === 'hour') return now.getTime() - lastFiredAt >= HOUR_MS;
   const last = new Date(lastFiredAt);
   return (
-    last.getFullYear() !== now.getFullYear() ||
-    last.getMonth() !== now.getMonth() ||
-    last.getDate() !== now.getDate()
+    last.getFullYear() !== now.getFullYear() || last.getMonth() !== now.getMonth() || last.getDate() !== now.getDate()
   );
 }
 
@@ -39,6 +37,7 @@ export function shouldNotify(placeId: string, brandNorm: string, g: GateInput): 
   if (!inWindow(g.now, g.settings.windowStartMin, g.settings.windowEndMin)) return { ok: false, reason: 'window' };
   if (g.mutedPlaceIds.has(placeId)) return { ok: false, reason: 'muted' };
   if (!g.activeBrandNorms.has(brandNorm)) return { ok: false, reason: 'done' };
-  if (!cooldownPassed(g.now, g.lastAlerts.get(brandNorm), g.settings.cooldown)) return { ok: false, reason: 'cooldown' };
+  if (!cooldownPassed(g.now, g.lastAlerts.get(brandNorm), g.settings.cooldown))
+    return { ok: false, reason: 'cooldown' };
   return { ok: true };
 }
