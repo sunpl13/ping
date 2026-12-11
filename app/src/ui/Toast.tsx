@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Keyboard, View } from 'react-native';
+import { Keyboard, Platform, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   FadeIn,
@@ -38,8 +38,12 @@ export function ToastHost() {
   const dy = useSharedValue(0);
   const [kb, setKb] = useState(0);
   useEffect(() => {
-    const show = Keyboard.addListener('keyboardDidShow', (e) => setKb(e.endCoordinates.height));
-    const hideSub = Keyboard.addListener('keyboardDidHide', () => setKb(0));
+    // iOS는 키보드가 올라오기 시작할 때 맞춘다. 안드로이드는 창이 줄어들면(adjustResize) 키보드 높이를 더하지 않는다.
+    const ios = Platform.OS === 'ios';
+    const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) =>
+      setKb(ios ? e.endCoordinates.height : 0),
+    );
+    const hideSub = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setKb(0));
     return () => {
       show.remove();
       hideSub.remove();
