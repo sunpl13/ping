@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActionSheetIOS,
   Alert,
@@ -29,9 +29,9 @@ import { useUi } from '@/store/ui';
 import { colors, duration, fonts, radius } from '@/theme';
 import { AdBanner } from '@/ui/ads';
 import { Button } from '@/ui/Button';
+import { Chip } from '@/ui/Chip';
 import { CameraIcon, CloseIcon, PlusIcon } from '@/ui/icons';
 import { EASE, haptic } from '@/ui/motion';
-import { PressableScale } from '@/ui/PressableScale';
 import { Header } from '@/ui/Header';
 import { Text } from '@/ui/text';
 
@@ -47,6 +47,19 @@ export default function Register() {
   const [brand, setBrand] = useState('');
   const [rows, setRows] = useState<Row[]>(() => [newRow()]);
   const [focused, setFocused] = useState<string | null>(null);
+
+  // 저장하지 않고 나가면 이번에 붙인 사진을 지운다
+  const savedRef = useRef(false);
+  const rowsRef = useRef(rows);
+  useEffect(() => {
+    rowsRef.current = rows;
+  }, [rows]);
+  useEffect(
+    () => () => {
+      if (!savedRef.current) rowsRef.current.forEach((r) => deletePhoto(r.photoUri));
+    },
+    [],
+  );
 
   const suggestions = focused === 'brand' ? suggestBrands(brand, recent) : [];
   const ready = brand.trim() !== '' && rows.some((r) => r.text.trim() !== '');
@@ -107,6 +120,7 @@ export default function Register() {
     );
     // 빈 줄에 붙인 사진은 지운다
     rows.filter((r) => !r.text.trim()).forEach((r) => deletePhoto(r.photoUri));
+    savedRef.current = true;
     dataChanged();
     showToast({ text: `'${name}' 등록 완료!`, actionLabel: '보러가기 ›', href: '/', kind: 'success' });
     router.back();
@@ -143,36 +157,18 @@ export default function Register() {
                   <Pressable
                     key={s}
                     onPress={() => pickBrand(s)}
-                    style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 4 }}>
+                    accessibilityRole="button"
+                    accessibilityLabel={`${s} 고르기`}
+                    style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}>
                     <Text color={colors.sub}>{s}</Text>
                   </Pressable>
                 ))}
               </Animated.View>
             ) : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-              {SUGGESTED_BRANDS.map((name) => {
-                const on = brand.trim() === name;
-                return (
-                  <PressableScale
-                    key={name}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: on }}
-                    onPress={() => pickBrand(name)}
-                    style={{
-                      height: 36,
-                      paddingHorizontal: 14,
-                      borderRadius: 999,
-                      justifyContent: 'center',
-                      backgroundColor: on ? colors.lime : colors.card,
-                      borderWidth: 1,
-                      borderColor: on ? colors.lime : colors.line,
-                    }}>
-                    <Text style={{ fontFamily: fonts.medium, fontSize: 14 }} color={on ? colors.onLime : colors.text}>
-                      {name}
-                    </Text>
-                  </PressableScale>
-                );
-              })}
+              {SUGGESTED_BRANDS.map((name) => (
+                <Chip key={name} label={name} selected={brand.trim() === name} onPress={() => pickBrand(name)} />
+              ))}
             </View>
             {recent.length ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -180,7 +176,12 @@ export default function Register() {
                   최근
                 </Text>
                 {recent.slice(0, 15).map((r, i) => (
-                  <Pressable key={r} onPress={() => pickBrand(r)} hitSlop={6} accessibilityRole="button">
+                  <Pressable
+                    key={r}
+                    onPress={() => pickBrand(r)}
+                    hitSlop={14}
+                    accessibilityRole="button"
+                    accessibilityLabel={`최근 ${r}`}>
                     <Text variant="caption" color={colors.sub}>
                       {i > 0 ? '· ' : ''}
                       {r}

@@ -72,8 +72,12 @@ export function syncGeofences(me?: LatLng): Promise<SyncOutcome> {
   return next;
 }
 
-export async function stopAllGeofences() {
-  await stopGeofencing().catch(() => {});
+/** 진행 중인 동기화가 끝난 뒤에 멈춘다(데이터 지우기 직후 다시 등록되는 것을 막음). */
+export function stopAllGeofences(): Promise<void> {
+  const run = () => stopGeofencing().catch(() => {});
+  const next = chain.then(run, run);
+  chain = next.catch(() => {});
+  return next;
 }
 
 if (!TaskManager.isTaskDefined(GEOFENCE_TASK)) {

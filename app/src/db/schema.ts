@@ -47,8 +47,6 @@ const MIGRATIONS: string[] = [
     place_name TEXT NOT NULL,
     brands TEXT NOT NULL,
     items_summary TEXT NOT NULL,
-    title TEXT NOT NULL DEFAULT '',
-    summary TEXT NOT NULL DEFAULT '',
     fired_at INTEGER NOT NULL
   );
   CREATE TABLE last_alert (
@@ -63,6 +61,11 @@ const MIGRATIONS: string[] = [
     norm_name TEXT PRIMARY KEY,
     sent_at INTEGER NOT NULL
   );
+  `,
+  // 2: 알림 내역에 제목·요약 저장
+  `
+  ALTER TABLE alert_log ADD COLUMN title TEXT NOT NULL DEFAULT '';
+  ALTER TABLE alert_log ADD COLUMN summary TEXT NOT NULL DEFAULT '';
   `,
 ];
 

@@ -12,6 +12,7 @@ import { initAds } from '@/ads/init';
 import { getRepo } from '@/db';
 import { arrivalPlaceIdFrom, configureNotifications } from '@/notify';
 import { colors } from '@/theme';
+import { ToastHost } from '@/ui/Toast';
 
 SplashScreen.preventAutoHideAsync();
 configureNotifications();
@@ -73,6 +74,7 @@ export default function RootLayout() {
         <Stack.Screen name="request" options={{ presentation: 'modal' }} />
         <Stack.Screen name="debug" options={{ headerShown: true, title: '지오펜스 확인' }} />
       </Stack>
+      <ToastHost />
     </GestureHandlerRootView>
   );
 }

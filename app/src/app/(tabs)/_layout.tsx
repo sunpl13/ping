@@ -3,7 +3,6 @@ import { View } from 'react-native';
 
 import { getRepo } from '@/db';
 import { useLocationTracking } from '@/hooks/useLocationTracking';
-import { ToastHost } from '@/ui/Toast';
 
 import { BellIcon, GearIcon, ListIcon, MapIcon } from '@/ui/icons';
 import { colors, fonts } from '@/theme';
@@ -46,7 +45,6 @@ function TabsWithTracking() {
           options={{ title: '설정', tabBarIcon: ({ color }) => <GearIcon color={String(color)} /> }}
         />
       </Tabs>
-      <ToastHost />
     </View>
   );
 }

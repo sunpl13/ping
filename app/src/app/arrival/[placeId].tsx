@@ -30,6 +30,8 @@ export default function Arrival() {
   const me = useLocationStore((s) => s.me);
   const showToast = useUi((s) => s.showToast);
   const [doneBrands, setDoneBrands] = useState<string[]>([]);
+  // 들어온 순간 품목이 남아 있던 브랜드만 보여 준다(이미 다 산 브랜드는 빼고, 여기서 다 산 브랜드는 남김)
+  const [shownIds, setShownIds] = useState<Set<number> | null>(null);
 
   const read = useCallback(
     (repo: Repo) => {
@@ -42,15 +44,20 @@ export default function Arrival() {
           (p) => p.brandNorm,
         ),
       );
-      // 품목이 남아 있거나, 이 화면에서 방금 다 산 브랜드만
       const shown = brands.filter((b) => relevantNorms.has(b.normName) && b.items.length > 0);
       return { place, brands: shown };
     },
     [placeId],
   );
-  const data = useRepoQuery(read);
+  const raw = useRepoQuery(read);
+  if (raw && shownIds == null) {
+    setShownIds(new Set(raw.brands.filter((b) => b.allDoneAt == null).map((b) => b.id)));
+  }
+  const data = raw && shownIds ? { place: raw.place, brands: raw.brands.filter((b) => shownIds.has(b.id)) } : raw;
 
-  const allDone = data != null && data.brands.length > 0 && data.brands.every((b) => b.allDoneAt != null);
+  // 이 화면에서 다 산 경우에만 잠시 뒤 돌아간다
+  const allDone =
+    data != null && doneBrands.length > 0 && data.brands.length > 0 && data.brands.every((b) => b.allDoneAt != null);
   useEffect(() => {
     if (!allDone) return;
     const t = setTimeout(() => (router.canGoBack() ? router.back() : router.replace('/')), DONE_HOLD_MS);
@@ -158,9 +165,11 @@ export default function Arrival() {
                   checked={item.checkedAt != null}
                   photoUri={item.photoUri}
                   onToggle={(next) => {
+                    const wasDone = b.allDoneAt != null;
                     const r = getRepo().setItemChecked(item.id, next, Date.now());
                     if (r?.brandDone) onBrandDone(b.name);
-                    dataChanged({ sync: r?.brandDone ?? false });
+                    if (!r?.brandDone) setDoneBrands((xs) => xs.filter((n) => n !== b.name));
+                    dataChanged({ sync: r != null && (r.brandDone || wasDone) });
                   }}
                 />
               ))}
@@ -168,6 +177,7 @@ export default function Arrival() {
           ))}
           {doneBrands.length ? (
             <Animated.View
+              key={doneBrands.join('|')}
               entering={
                 reduced ? FadeIn.duration(duration.toastIn) : SlideInDown.duration(duration.toastIn).easing(EASE)
               }
@@ -180,7 +190,11 @@ export default function Arrival() {
           ) : null}
         </View>
 
-        <Button label="모두 샀어요" onPress={checkAll} disabled={allDone} />
+        <Button
+          label="모두 샀어요"
+          onPress={checkAll}
+          disabled={brands.length === 0 || brands.every((b) => b.allDoneAt != null)}
+        />
         <Pressable
           onPress={mute}
           accessibilityRole="button"

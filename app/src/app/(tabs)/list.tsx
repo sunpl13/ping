@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getRepo } from '@/db';
@@ -14,8 +13,9 @@ import { deletePhoto } from '@/lib/photos';
 import { dataChanged } from '@/store/actions';
 import { useLocationStore } from '@/store/location';
 import { useUi } from '@/store/ui';
-import { colors, duration, fonts } from '@/theme';
+import { colors, fonts } from '@/theme';
 import { Button } from '@/ui/Button';
+import { FlipCard } from '@/ui/FlipCard';
 import { Header } from '@/ui/Header';
 import { PlusIcon } from '@/ui/icons';
 import { haptic } from '@/ui/motion';
@@ -33,12 +33,15 @@ export default function ListScreen() {
   const { brands, places } = useRepoQuery(readList);
   const [editing, setEditing] = useState(false);
   const [selected, setSelected] = useState<Set<number>>(new Set());
+  // 다 뒤집힌 뒤 선택 동그라미가 밀려 들어온다. 뒤집는 동안 + 버튼은 숨긴다(spec.md §6-1)
+  const [flipDone, setFlipDone] = useState(true);
 
   const rows = buildListRows(brands, places, me);
   const summary = countSummary(brands);
   const allSelected = rows.length > 0 && selected.size === rows.length;
 
   const toggleEdit = () => {
+    setFlipDone(false);
     setEditing((e) => !e);
     setSelected(new Set());
   };
@@ -87,25 +90,18 @@ export default function ListScreen() {
         }
       />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 120 }}>
-        {editing ? (
-          <Animated.View
-            key="back"
-            entering={FadeIn.duration(duration.check)}
-            exiting={FadeOut.duration(duration.press)}>
-            <MemoBack rows={rows} selected={selected} onToggle={toggle} showCircles />
-          </Animated.View>
-        ) : (
-          <Animated.View
-            key="front"
-            entering={FadeIn.duration(duration.check)}
-            exiting={FadeOut.duration(duration.press)}>
+        <FlipCard
+          flipped={editing}
+          onFlipEnd={setFlipDone}
+          front={
             <MemoFront
               rows={rows}
               summary={summary}
-              placesLoaded={placesStatus === 'ok' || placesStatus === 'partial'}
+              placesLoaded={me != null && (placesStatus === 'ok' || placesStatus === 'partial')}
             />
-          </Animated.View>
-        )}
+          }
+          back={<MemoBack rows={rows} selected={selected} onToggle={toggle} showCircles={editing && flipDone} />}
+        />
       </ScrollView>
       {editing ? (
         <View
@@ -131,7 +127,7 @@ export default function ListScreen() {
             style={{ flex: 1, borderWidth: 1, borderColor: colors.line }}
           />
         </View>
-      ) : (
+      ) : flipDone ? (
         <PressableScale
           accessibilityRole="button"
           accessibilityLabel="사야 할 것 추가"
@@ -149,7 +145,7 @@ export default function ListScreen() {
           }}>
           <PlusIcon color={colors.onLime} size={28} strokeWidth={2.2} />
         </PressableScale>
-      )}
+      ) : null}
     </SafeAreaView>
   );
 }

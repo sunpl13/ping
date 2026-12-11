@@ -23,6 +23,7 @@ import { PressableScale } from './PressableScale';
 import { Text } from './text';
 
 const VISIBLE_MS = 3000;
+// 하단 탭 위에 뜨도록 띄운다(탭이 없는 화면에서도 같은 높이)
 const TAB_BAR_H = 56;
 
 /**

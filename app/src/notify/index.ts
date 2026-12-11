@@ -31,6 +31,8 @@ export function configureNotifications() {
       return { shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false };
     },
   });
+  // 앱이 켜져 있을 때 알림이 오면 알림 탭이 다시 읽도록
+  Notifications.addNotificationReceivedListener(() => useUi.getState().bumpData());
   if (Platform.OS === 'android') {
     Notifications.setNotificationChannelAsync(ARRIVAL_CHANNEL, {
       name: '매장 근처 알림',

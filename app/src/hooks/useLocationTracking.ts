@@ -1,9 +1,11 @@
+import NetInfo from '@react-native-community/netinfo';
 import * as Location from 'expo-location';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
 import { useLocationStore } from '@/store/location';
 import { dataChanged } from '@/store/actions';
+import { useUi } from '@/store/ui';
 
 // 앱이 켜져 있으면 내 위치를 5초마다 갱신한다(spec.md §5-4).
 const INTERVAL_MS = 5000;
@@ -26,8 +28,12 @@ export function useLocationTracking() {
     let sub: Location.LocationSubscription | undefined;
     let cancelled = false;
     let synced = false;
+    let starting = false;
 
     const start = async () => {
+      // 앱이 빠르게 오가도 구독은 하나만
+      if (starting || sub) return;
+      starting = true;
       try {
         if (!(await readPerms()) || cancelled || sub) return;
         sub = await Location.watchPositionAsync(
@@ -46,6 +52,8 @@ export function useLocationTracking() {
         }
       } catch {
         // 위치 서비스가 꺼져 있으면 기다린다.
+      } finally {
+        starting = false;
       }
     };
     const stop = () => {
@@ -54,9 +62,18 @@ export function useLocationTracking() {
     };
 
     start();
+    // 인터넷이 다시 연결되면 지점을 다시 불러온다(spec.md §5-12)
+    let wasOnline = true;
+    const netSub = NetInfo.addEventListener((n) => {
+      const online = n.isConnected !== false && n.isInternetReachable !== false;
+      if (online && !wasOnline) dataChanged();
+      wasOnline = online;
+    });
     const appSub = AppState.addEventListener('change', (s) => {
       if (s === 'active') {
         synced = false;
+        // 백그라운드 작업이 남긴 알림 기록 등을 다시 읽는다
+        useUi.getState().bumpData();
         start();
       } else {
         stop();
@@ -66,6 +83,7 @@ export function useLocationTracking() {
       cancelled = true;
       stop();
       appSub.remove();
+      netSub();
     };
   }, []);
 }

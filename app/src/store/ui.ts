@@ -17,7 +17,7 @@ interface UiState {
   dataVersion: number;
   bumpData: () => void;
   /** 마지막 지점 불러오기 결과 */
-  placesStatus: 'idle' | 'ok' | 'partial' | 'error';
+  placesStatus: 'idle' | 'ok' | 'partial' | 'error' | 'no_location';
   setPlacesStatus: (s: UiState['placesStatus']) => void;
 }
 

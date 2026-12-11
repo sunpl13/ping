@@ -1,8 +1,9 @@
-import BottomSheet from '@gorhom/bottom-sheet';
+import BottomSheet, { useBottomSheetSpringConfigs } from '@gorhom/bottom-sheet';
 import { NaverMapMarkerOverlay, NaverMapView, type NaverMapViewRef } from '@mj-studio/react-native-naver-map';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Repo } from '@/db/repo';
@@ -47,6 +48,9 @@ export default function MapScreen() {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [sheetIndex, setSheetIndex] = useState(-1);
   const centered = useRef(false);
+  // spec.md §10: 시트는 손가락 속도를 이어받아 스프링으로 붙는다
+  const reduced = useReducedMotion();
+  const sheetSpring = useBottomSheetSpringConfigs({ duration: 300, dampingRatio: 0.8 });
 
   const spots = useMemo(() => buildSpots(places, brands, mutedIds, me), [places, brands, mutedIds, me]);
   const selected: Spot | null = spots.find((s) => s.key === selectedKey) ?? null;
@@ -60,6 +64,12 @@ export default function MapScreen() {
     const pos = useLocationStore.getState().me;
     if (pos) mapRef.current?.animateCameraTo({ ...pos, zoom: 15, duration: 0 });
   }, [hasMe]);
+
+  // 고른 지점이 사라지면(다 샀거나 지점 묶음이 바뀌면) 빈 시트를 닫는다
+  const lost = selectedKey != null && selected == null;
+  useEffect(() => {
+    if (lost) sheetRef.current?.close();
+  }, [lost]);
 
   const select = (spot: Spot) => {
     haptic.light();
@@ -157,6 +167,7 @@ export default function MapScreen() {
         snapPoints={SNAP_POINTS}
         enableDynamicSizing={false}
         enablePanDownToClose
+        animationConfigs={reduced ? { duration: 1 } : sheetSpring}
         onChange={(i) => {
           if (i >= 0 && i !== sheetIndex) haptic.light();
           setSheetIndex(i);

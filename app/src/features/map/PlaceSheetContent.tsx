@@ -68,13 +68,12 @@ export function PlaceSheetContent({
               checked={item.checkedAt != null}
               photoUri={item.photoUri}
               onToggle={(next) => {
+                const wasDone = e.brand.allDoneAt != null;
                 const r = getRepo().setItemChecked(item.id, next, Date.now());
-                if (r?.brandDone) {
-                  haptic.success();
-                  showToast({ text: `다 샀어요! ${e.brand.name} 알림을 멈출게요`, kind: 'success' });
-                }
-                // 체크한 품목이 바로 사라지지 않도록 지오펜스만 다시 맞추고 화면은 다음에 읽는다
-                dataChanged({ sync: r?.brandDone ?? false });
+                // 성공 진동은 토스트(kind: success)가 한 번 낸다
+                if (r?.brandDone) showToast({ text: `다 샀어요! ${e.brand.name} 알림을 멈출게요`, kind: 'success' });
+                // 다 샀거나 다시 살 것이 생기면 지오펜스를 다시 맞춘다
+                dataChanged({ sync: r != null && (r.brandDone || wasDone) });
               }}
             />
           ))}

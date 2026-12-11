@@ -128,7 +128,7 @@ function Permissions({ onNext }: { onNext: () => void }) {
           <Button label="나중에 할게요" variant="ghost" onPress={onNext} />
         </>
       }>
-      <Text variant="title">{'매장 근처를 지날 때\n알려 드리려면 위치가 필요해요'}</Text>
+      <Text variant="title">{'📍 매장 근처를 지날 때\n알려 드리려면 위치가 필요해요'}</Text>
       <Text color={colors.sub}>
         앱을 닫아 두어도 알림이 오도록 위치 접근을 <Text variant="bodyBold">항상 허용</Text>으로 골라 주세요.
       </Text>

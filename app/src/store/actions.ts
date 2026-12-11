@@ -12,6 +12,10 @@ export function dataChanged(opts: { sync?: boolean } = {}) {
   const me = useLocationStore.getState().me ?? undefined;
   syncGeofences(me)
     .then((r) => {
+      if (r.status === 'no_location') {
+        useUi.getState().setPlacesStatus('no_location');
+        return;
+      }
       const failed = r.status === 'ok' || r.status === 'no_background' ? r.failedBrands.length > 0 : false;
       const offline = (r.status === 'ok' || r.status === 'no_background') && r.source === 'cache';
       useUi.getState().setPlacesStatus(offline ? 'error' : failed ? 'partial' : 'ok');

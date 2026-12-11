@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { getRepo } from '@/db';
 import { formatDistance } from '@/lib/geo';
@@ -7,7 +8,7 @@ import { branchName } from '@/places/groups';
 import { requestBrand } from '@/places/brandRequest';
 import { dataChanged } from '@/store/actions';
 import { useUi } from '@/store/ui';
-import { colors, radius } from '@/theme';
+import { colors, duration, radius } from '@/theme';
 import { Badge, CheckRow, DashedDivider } from '@/ui/Checkbox';
 import { haptic } from '@/ui/motion';
 import { Text } from '@/ui/text';
@@ -43,7 +44,11 @@ export function MemoFront({
             onPress={() => router.push({ pathname: '/brand/[id]', params: { id: String(row.brand.id) } })}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
             <Text variant="bodyBold">{row.brand.name}</Text>
-            {row.done ? <Badge label="다 샀어요" /> : null}
+            {row.done ? (
+              <Animated.View entering={FadeIn.duration(duration.check)}>
+                <Badge label="다 샀어요" />
+              </Animated.View>
+            ) : null}
             <View style={{ flex: 1 }} />
             {row.nearest ? (
               <Text variant="caption" color={colors.sub}>
@@ -76,7 +81,7 @@ export function MemoFront({
             <Pressable
               onPress={() => ask(row.brand.name)}
               accessibilityRole="button"
-              style={{ minHeight: 40, justifyContent: 'center' }}>
+              style={{ minHeight: 44, justifyContent: 'center' }}>
               <Text variant="caption" color={colors.sub}>
                 근처에서 &apos;{row.brand.name}&apos; 매장을 찾지 못했어요 ·{' '}
                 <Text variant="caption" color={colors.lime}>
