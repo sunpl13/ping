@@ -1,7 +1,7 @@
 import type { Db } from './types';
 
 // PRAGMA user_version 으로 순서대로 올린다. 이미 배포한 단계는 고치지 말고 새 단계를 붙인다.
-const MIGRATIONS: string[] = [
+const MIGRATIONS: (string | ((db: Db) => void))[] = [
   `
   CREATE TABLE brands (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -63,10 +63,12 @@ const MIGRATIONS: string[] = [
   );
   `,
   // 2: 알림 내역에 제목·요약 저장
-  `
-  ALTER TABLE alert_log ADD COLUMN title TEXT NOT NULL DEFAULT '';
-  ALTER TABLE alert_log ADD COLUMN summary TEXT NOT NULL DEFAULT '';
-  `,
+  (db) => {
+    // 단계 4 개발 빌드는 v1에 이미 이 컬럼이 있었다. 있으면 건너뛴다.
+    const cols = new Set(db.all<{ name: string }>('PRAGMA table_info(alert_log)').map((c) => c.name));
+    if (!cols.has('title')) db.exec("ALTER TABLE alert_log ADD COLUMN title TEXT NOT NULL DEFAULT ''");
+    if (!cols.has('summary')) db.exec("ALTER TABLE alert_log ADD COLUMN summary TEXT NOT NULL DEFAULT ''");
+  },
 ];
 
 export function migrate(db: Db): void {
@@ -74,10 +76,11 @@ export function migrate(db: Db): void {
   const row = db.first<{ user_version: number }>('PRAGMA user_version');
   let version = row?.user_version ?? 0;
   while (version < MIGRATIONS.length) {
-    const sql = MIGRATIONS[version];
+    const step = MIGRATIONS[version];
     const next = version + 1;
     db.tx(() => {
-      db.exec(sql);
+      if (typeof step === 'string') db.exec(step);
+      else step(db);
       db.exec(`PRAGMA user_version = ${next}`);
     });
     version = next;

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -35,6 +35,7 @@ export default function ListScreen() {
   const [selected, setSelected] = useState<Set<number>>(new Set());
   // 다 뒤집힌 뒤 선택 동그라미가 밀려 들어온다. 뒤집는 동안 + 버튼은 숨긴다(spec.md §6-1)
   const [flipDone, setFlipDone] = useState(true);
+  const markFlipDone = useCallback(() => setFlipDone(true), []);
 
   const rows = buildListRows(brands, places, me);
   const summary = countSummary(brands);
@@ -92,7 +93,7 @@ export default function ListScreen() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 120 }}>
         <FlipCard
           flipped={editing}
-          onFlipEnd={setFlipDone}
+          onFlipEnd={markFlipDone}
           front={
             <MemoFront
               rows={rows}

@@ -36,6 +36,7 @@ export function AdBanner({ placement }: { placement: 'register' }) {
 export function AdNativeCard({ placement }: { placement: 'arrival' }) {
   const [ad, setAd] = useState<NativeAd | null>(null);
   const [failed, setFailed] = useState(false);
+  const [fallbackFailed, setFallbackFailed] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -54,9 +55,15 @@ export function AdNativeCard({ placement }: { placement: 'arrival' }) {
   }, []);
 
   if (failed) {
+    if (fallbackFailed) return null;
     return (
       <View testID={`ad-${placement}`} style={{ alignItems: 'center' }}>
-        <BannerAd unitId={AD_UNITS.banner} size={BannerAdSize.MEDIUM_RECTANGLE} requestOptions={AD_REQUEST} />
+        <BannerAd
+          unitId={AD_UNITS.banner}
+          size={BannerAdSize.MEDIUM_RECTANGLE}
+          requestOptions={AD_REQUEST}
+          onAdFailedToLoad={() => setFallbackFailed(true)}
+        />
       </View>
     );
   }

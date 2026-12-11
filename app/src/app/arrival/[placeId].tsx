@@ -151,6 +151,7 @@ export default function Arrival() {
             {[place.category, place.roadAddress].filter(Boolean).join(' · ')}
           </Text>
           <DashedDivider />
+          {brands.length === 0 ? <Text color={colors.sub}>이 지점에서 살 것이 남아 있지 않아요</Text> : null}
           {brands.map((b) => (
             <View key={b.id}>
               {brands.length > 1 ? (

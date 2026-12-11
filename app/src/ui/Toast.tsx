@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useEffect } from 'react';
-import { View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Keyboard, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   FadeIn,
@@ -36,6 +36,15 @@ export function ToastHost() {
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const dy = useSharedValue(0);
+  const [kb, setKb] = useState(0);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', (e) => setKb(e.endCoordinates.height));
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => setKb(0));
+    return () => {
+      show.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -61,7 +70,7 @@ export function ToastHost() {
   return (
     <View
       pointerEvents="box-none"
-      style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + TAB_BAR_H + 12 }}>
+      style={{ position: 'absolute', left: 16, right: 16, bottom: kb > 0 ? kb + 12 : insets.bottom + TAB_BAR_H + 12 }}>
       <GestureDetector gesture={pan}>
         <Animated.View
           key={toast.id}

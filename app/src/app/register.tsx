@@ -74,9 +74,8 @@ export default function Register() {
     setRows((rs) => [...rs, newRow()]);
   };
   const removeRow = (key: number) => {
+    deletePhoto(rows.find((r) => r.key === key)?.photoUri);
     setRows((rs) => {
-      const row = rs.find((r) => r.key === key);
-      deletePhoto(row?.photoUri);
       const next = rs.filter((r) => r.key !== key);
       return next.length ? next : [newRow()];
     });

@@ -14,13 +14,15 @@ import { Text } from '@/ui/text';
 export default function RequestBrand() {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
+  // 모달 위에서는 토스트가 가려지므로 실패는 화면 안에 적는다
+  const [error, setError] = useState(false);
   const showToast = useUi((s) => s.showToast);
   const send = async () => {
     setBusy(true);
     const r = await requestBrand(name);
     setBusy(false);
     if (r === 'failed') {
-      showToast({ text: '요청을 보내지 못했어요. 잠시 뒤 다시 해 주세요', kind: 'info' });
+      setError(true);
       return;
     }
     showToast({ text: '요청을 보냈어요', kind: 'success' });
@@ -33,7 +35,10 @@ export default function RequestBrand() {
         <Text color={colors.sub}>지도에 나오지 않는 브랜드나 가게 이름을 적어 주세요.</Text>
         <TextInput
           value={name}
-          onChangeText={setName}
+          onChangeText={(t) => {
+            setName(t);
+            setError(false);
+          }}
           placeholder="예: 가상문구"
           placeholderTextColor={colors.dim}
           maxLength={40}
@@ -48,6 +53,11 @@ export default function RequestBrand() {
             fontSize: 16,
           }}
         />
+        {error ? (
+          <Text variant="caption" color={colors.danger} accessibilityLiveRegion="polite">
+            요청을 보내지 못했어요. 잠시 뒤 다시 해 주세요
+          </Text>
+        ) : null}
         <Button label="요청 보내기" onPress={send} disabled={!name.trim()} loading={busy} />
       </View>
     </SafeAreaView>

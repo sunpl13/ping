@@ -1,8 +1,9 @@
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import Animated, {
   interpolate,
   runOnJS,
+  useAnimatedReaction,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -31,6 +32,14 @@ export function FlipCard({
 }) {
   const reduced = useReducedMotion();
   const t = useSharedValue(flipped ? 1 : 0);
+  // 레이아웃 높이를 맡는 면은 회전이 반을 넘는 순간에 바꾼다(시작하자마자 바꾸면 높이가 튐)
+  const [backInFlow, setBackInFlow] = useState(flipped);
+  useAnimatedReaction(
+    () => t.get() >= 0.5,
+    (now, prev) => {
+      if (now !== prev) runOnJS(setBackInFlow)(now);
+    },
+  );
 
   useEffect(() => {
     t.set(
@@ -64,7 +73,7 @@ export function FlipCard({
         pointerEvents={flipped ? 'none' : 'auto'}
         style={[
           { backfaceVisibility: 'hidden' },
-          flipped && { position: 'absolute', left: 0, right: 0, top: 0 },
+          backInFlow && { position: 'absolute', left: 0, right: 0, top: 0 },
           frontStyle,
         ]}>
         {front}
@@ -73,7 +82,7 @@ export function FlipCard({
         pointerEvents={flipped ? 'auto' : 'none'}
         style={[
           { backfaceVisibility: 'hidden' },
-          !flipped && { position: 'absolute', left: 0, right: 0, top: 0 },
+          !backInFlow && { position: 'absolute', left: 0, right: 0, top: 0 },
           backStyle,
         ]}>
         {back}

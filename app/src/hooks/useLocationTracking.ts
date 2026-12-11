@@ -46,7 +46,7 @@ export function useLocationTracking() {
             }
           },
         );
-        if (cancelled) {
+        if (cancelled || AppState.currentState !== 'active') {
           sub.remove();
           sub = undefined;
         }
