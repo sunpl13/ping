@@ -1,0 +1,164 @@
+// 실행: node --test supabase/tests/  (Node 24 타입 제거로 .ts 직접 실행)
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { describe, it } from 'node:test';
+
+import { normalizeBrand as appNormalize } from '../../app/src/lib/brand.ts';
+import { parseBrandRequest } from '../functions/_shared/brandRequest.ts';
+import { CELL_RE, decodeBounds, decodeCenter, encode } from '../functions/_shared/geohash.ts';
+import { isBrandMatch, type KakaoDocument, type PlaceRow } from '../functions/_shared/kakao.ts';
+import { BadRequest, CELL_TTL_MS, handleNearby, type NearbyPlace, type PlaceStore } from '../functions/_shared/nearby.ts';
+import { normalizeBrand } from '../functions/_shared/normalize.ts';
+
+const require = createRequire(import.meta.url);
+const ngeohash = require('../../app/node_modules/ngeohash') as { encode(lat: number, lng: number, p: number): string };
+const fixture = JSON.parse(readFileSync(new URL('./fixtures/kakao-daiso.json', import.meta.url), 'utf8'));
+
+describe('normalizeBrand', () => {
+  for (const s of ['다이소', ' 다 이 소 ', 'OliveYoung', 'ＧＳ２５', '올리브영\t강남']) {
+    it(`앱과 서버 결과가 같다: ${JSON.stringify(s)}`, () => {
+      assert.equal(normalizeBrand(s), appNormalize(s));
+    });
+  }
+  it('공백 제거, 소문자, 전각→반각', () => {
+    assert.equal(normalizeBrand(' 다 이 소 '), '다이소');
+    assert.equal(normalizeBrand('ＧＳ２５'), 'gs25');
+  });
+});
+
+describe('geohash', () => {
+  const points = [[37.5665, 126.978], [35.1796, 129.0756], [33.4996, 126.5312], [-33.86, 151.2]];
+  for (const [lat, lng] of points) {
+    it(`ngeohash와 같은 셀: ${lat},${lng}`, () => {
+      assert.equal(encode(lat, lng), ngeohash.encode(lat, lng, 6));
+    });
+  }
+  it('중심은 셀 안에 있고 다시 인코딩하면 같은 셀', () => {
+    const cell = encode(37.5665, 126.978);
+    const c = decodeCenter(cell);
+    const b = decodeBounds(cell);
+    assert.ok(c.lat > b.latMin && c.lat < b.latMax && c.lng > b.lngMin && c.lng < b.lngMax);
+    assert.equal(encode(c.lat, c.lng), cell);
+    assert.match(cell, CELL_RE);
+  });
+});
+
+describe('isBrandMatch', () => {
+  const docs = fixture.documents as KakaoDocument[];
+  it('지점은 통과, 주차장·다른 가게는 거른다', () => {
+    const ok = docs.filter((d) => isBrandMatch('다이소', d)).map((d) => d.id);
+    assert.deepEqual(ok, ['1001', '1002']);
+  });
+  it('업종 이름 등록: 약국', () => {
+    const doc: KakaoDocument = { ...docs[0], place_name: '가상온누리약국', category_name: '의료,건강 > 약국' };
+    assert.ok(isBrandMatch('약국', doc));
+    assert.ok(!isBrandMatch('약국', { ...doc, place_name: '가상약국앞 편의점', category_name: '가정,생활 > 편의점' }));
+  });
+});
+
+class MemoryStore implements PlaceStore {
+  cells = new Map<string, Date>();
+  rows = new Map<string, PlaceRow>();
+  async cellFetchedAt(cell: string, brands: string[]) {
+    const m = new Map<string, Date>();
+    for (const b of brands) {
+      const at = this.cells.get(`${cell}|${b}`);
+      if (at) m.set(b, at);
+    }
+    return m;
+  }
+  async upsertPlaces(rows: PlaceRow[]) {
+    for (const r of rows) this.rows.set(`${r.source}|${r.source_place_id}|${r.brand_norm}`, r);
+  }
+  async markCell(cell: string, brand: string, at: Date) {
+    this.cells.set(`${cell}|${brand}`, at);
+  }
+  async placesNear(_c: unknown, _r: number, brands: string[]): Promise<NearbyPlace[]> {
+    return [...this.rows.values()]
+      .filter((r) => brands.includes(r.brand_norm))
+      .map((r) => ({ id: r.source_place_id, brand_norm: r.brand_norm, name: r.name, category: r.category, phone: r.phone, road_address: r.road_address, lat: r.lat, lng: r.lng }));
+  }
+}
+
+function fakeKakao() {
+  const calls: string[] = [];
+  const fn = async (url: string, init: { headers: Record<string, string> }) => {
+    calls.push(url);
+    assert.equal(init.headers.Authorization, 'KakaoAK test-key');
+    return { ok: true, status: 200, json: async () => fixture };
+  };
+  return { fn, calls };
+}
+
+describe('handleNearby', () => {
+  const cell = encode(37.5001, 127.0001);
+  const t0 = new Date('2026-12-11T00:00:00Z');
+
+  it('처음엔 카카오를 부르고, 두 번째는 캐시만 쓴다', async () => {
+    const store = new MemoryStore();
+    const k = fakeKakao();
+    const deps = { store, fetch: k.fn, kakaoKey: 'test-key', now: () => t0 };
+    const first = await handleNearby({ cell, brands: ['다이소'] }, deps);
+    assert.equal(k.calls.length, 1);
+    assert.deepEqual(first.places.map((p) => p.id).sort(), ['1001', '1002']);
+    assert.equal(first.places.find((p) => p.id === '1002')?.phone, null);
+    assert.equal(first.places.find((p) => p.id === '1002')?.road_address, '서울 가상구 가상동 2');
+    await handleNearby({ cell, brands: [' 다 이 소'] }, deps);
+    assert.equal(k.calls.length, 1, '정규화한 이름이 같으면 캐시를 쓴다');
+  });
+
+  it('30일이 지나면 다시 부른다', async () => {
+    const store = new MemoryStore();
+    const k = fakeKakao();
+    let now = t0;
+    const deps = { store, fetch: k.fn, kakaoKey: 'test-key', now: () => now };
+    await handleNearby({ cell, brands: ['다이소'] }, deps);
+    now = new Date(t0.getTime() + CELL_TTL_MS - 1000);
+    await handleNearby({ cell, brands: ['다이소'] }, deps);
+    assert.equal(k.calls.length, 1);
+    now = new Date(t0.getTime() + CELL_TTL_MS + 1000);
+    await handleNearby({ cell, brands: ['다이소'] }, deps);
+    assert.equal(k.calls.length, 2);
+  });
+
+  it('카카오 실패는 failed에 담고 캐시는 돌려준다, 셀은 기록하지 않는다', async () => {
+    const store = new MemoryStore();
+    const deps = {
+      store,
+      fetch: async () => ({ ok: false, status: 500, json: async () => ({}) }),
+      kakaoKey: 'test-key',
+      now: () => t0,
+    };
+    const res = await handleNearby({ cell, brands: ['다이소'] }, deps);
+    assert.deepEqual(res.failed, ['다이소']);
+    assert.equal(store.cells.size, 0);
+  });
+
+  it('카카오 URL에 셀 중심 좌표와 반경 2km가 들어간다', async () => {
+    const k = fakeKakao();
+    await handleNearby({ cell, brands: ['다이소'] }, { store: new MemoryStore(), fetch: k.fn, kakaoKey: 'test-key', now: () => t0 });
+    const u = new URL(k.calls[0]);
+    const c = decodeCenter(cell);
+    assert.equal(u.searchParams.get('radius'), '2000');
+    assert.equal(Number(u.searchParams.get('y')), c.lat);
+    assert.equal(Number(u.searchParams.get('x')), c.lng);
+  });
+
+  for (const bad of [null, {}, { cell: 'abc', brands: ['다이소'] }, { cell: 'wydm9a', brands: ['x'] }, { cell, brands: [] }, { cell, brands: [' '] }, { cell, brands: ['가'.repeat(41)] }, { cell, brands: Array(31).fill('a') }]) {
+    it(`잘못된 입력 거부: ${JSON.stringify(bad)?.slice(0, 60)}`, async () => {
+      await assert.rejects(
+        handleNearby(bad, { store: new MemoryStore(), fetch: fakeKakao().fn, kakaoKey: 'test-key', now: () => t0 }),
+        BadRequest,
+      );
+    });
+  }
+});
+
+describe('parseBrandRequest', () => {
+  it('정규화하고 빈 값은 거부', () => {
+    assert.deepEqual(parseBrandRequest({ name: ' 노 브랜드 ' }), { norm: '노브랜드', raw: '노 브랜드' });
+    assert.equal(parseBrandRequest({ name: '  ' }), null);
+    assert.equal(parseBrandRequest(null), null);
+  });
+});

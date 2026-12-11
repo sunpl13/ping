@@ -19,14 +19,27 @@ export default function MapScreen() {
   useEffect(() => {
     let sub: Location.LocationSubscription | undefined;
     let cancelled = false;
+    let centered = false;
     (async () => {
-      const { status } = await Location.getForegroundPermissionsAsync();
-      if (status !== 'granted' || cancelled) return;
-      sub = await Location.watchPositionAsync(
-        { accuracy: Location.Accuracy.Balanced, timeInterval: LOCATION_INTERVAL_MS, distanceInterval: 0 },
-        (pos) => setMe({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
-      );
-      if (cancelled) sub.remove();
+      try {
+        // 온보딩(단계 4)이 생기기 전까지는 여기서 권한을 묻는다.
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== 'granted' || cancelled) return;
+        sub = await Location.watchPositionAsync(
+          { accuracy: Location.Accuracy.Balanced, timeInterval: LOCATION_INTERVAL_MS, distanceInterval: 0 },
+          (pos) => {
+            const next = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
+            setMe(next);
+            if (!centered) {
+              centered = true;
+              mapRef.current?.animateCameraTo({ ...next, zoom: 15, duration: 0 });
+            }
+          },
+        );
+        if (cancelled) sub.remove();
+      } catch {
+        // 위치 서비스가 꺼져 있으면 기본 위치(서울시청)에 머문다.
+      }
     })();
     return () => {
       cancelled = true;
@@ -44,7 +57,7 @@ export default function MapScreen() {
       <NaverMapView
         ref={mapRef}
         style={StyleSheet.absoluteFill}
-        initialCamera={{ ...(me ?? SEOUL_CITY_HALL), zoom: 15 }}
+        initialCamera={{ ...SEOUL_CITY_HALL, zoom: 15 }}
         isNightModeEnabled
         isShowLocationButton={false}
         isShowZoomControls={false}

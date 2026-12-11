@@ -1,0 +1,7 @@
+{
+  "name": "ping-repo",
+  "private": true,
+  "scripts": {
+    "test:server": "node --test supabase/tests/*.test.ts"
+  }
+}
