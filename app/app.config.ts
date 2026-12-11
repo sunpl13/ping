@@ -7,6 +7,10 @@ if (!NAVER_MAP_CLIENT_ID) {
   console.warn('[ping] NAVER_MAP_CLIENT_ID가 비어 있습니다. 지도가 뜨지 않습니다.');
 }
 
+// AdMob 앱 ID. 값이 없으면 Google이 공개한 샘플 앱 ID를 쓴다(시험판은 테스트 광고만).
+const ADMOB_ANDROID_APP_ID = process.env.ADMOB_ANDROID_APP_ID || 'ca-app-pub-3940256099942544~3347511713';
+const ADMOB_IOS_APP_ID = process.env.ADMOB_IOS_APP_ID || 'ca-app-pub-3940256099942544~1458002511';
+
 const LOCATION_ALWAYS =
   '매장 근처를 지날 때 알려 드리려면 위치가 필요해요. 앱을 닫아도 알림을 받으려면 "항상 허용"을 골라 주세요.';
 const LOCATION_WHEN_IN_USE = '지도에서 내 주변 매장을 보여 드리려면 위치가 필요해요.';
@@ -47,6 +51,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'android.permission.ACCESS_BACKGROUND_LOCATION',
       'android.permission.POST_NOTIFICATIONS',
     ],
+    // 마이크는 쓰지 않는다. 다른 모듈이 넣어도 빼낸다.
+    blockedPermissions: ['android.permission.RECORD_AUDIO'],
   },
   plugins: [
     'expo-router',
@@ -79,6 +85,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     'expo-font',
     'expo-build-properties',
+    [
+      'react-native-google-mobile-ads',
+      {
+        androidAppId: ADMOB_ANDROID_APP_ID,
+        iosAppId: ADMOB_IOS_APP_ID,
+        // [초안] ATT 문구. 시험판은 맞춤 광고를 요청하지 않으므로 ATT 창을 띄우지 않는다.
+        userTrackingUsageDescription: '관심 있을 만한 광고를 보여 드리는 데 쓰여요. 허용하지 않아도 앱은 그대로 쓸 수 있어요.',
+      },
+    ],
   ],
   experiments: {
     typedRoutes: true,

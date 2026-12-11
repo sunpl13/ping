@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { initAds } from '@/ads/init';
 import { getRepo } from '@/db';
 import { arrivalPlaceIdFrom, configureNotifications } from '@/notify';
 import { colors } from '@/theme';
@@ -46,6 +47,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     getRepo().purgeOldAlerts(Date.now());
+    initAds();
   }, []);
 
   useEffect(() => {
