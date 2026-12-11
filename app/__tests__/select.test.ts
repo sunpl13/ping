@@ -22,8 +22,12 @@ describe('selectRegions', () => {
     expect(r.map((x) => x.identifier)).toEqual(['place:p2', REFRESH_ID]);
     expect(r[0].radius).toBe(300);
   });
-  it('감시할 지점이 없으면 재조회 영역도 없다', () => {
+  it('살 브랜드가 없으면 아무것도 등록하지 않는다', () => {
     expect(selectRegions(me, [], { mutedPlaceIds: new Set(), activeBrandNorms: new Set(), radiusM: 100 })).toEqual([]);
+  });
+  it('지점이 0개여도 재조회 영역은 남긴다', () => {
+    const r = selectRegions(me, [], { mutedPlaceIds: new Set(), activeBrandNorms: new Set(['다이소']), radiusM: 100 });
+    expect(r.map((x) => x.identifier)).toEqual([REFRESH_ID]);
   });
   it('지역 ID ↔ 지점 ID', () => {
     expect(placeIdFromRegion('place:abc')).toBe('abc');

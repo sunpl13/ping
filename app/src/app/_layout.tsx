@@ -1,6 +1,3 @@
-// 지오펜스 작업 정의는 가장 먼저 실행돼야 한다(앱이 백그라운드에서 깨어날 때도).
-import '@/geofence/native';
-
 import {
   NotoSansKR_400Regular,
   NotoSansKR_500Medium,
@@ -22,14 +19,23 @@ import { colors } from '@/theme';
 SplashScreen.preventAutoHideAsync();
 configureNotifications();
 
-function useArrivalFromNotification() {
+// 알림을 눌러 앱을 열면 도착 화면으로 간다. 내비게이터가 붙은 뒤(ready)에만 이동하고, 이동한 뒤에 지운다.
+function useArrivalFromNotification(ready: boolean) {
   const last = Notifications.useLastNotificationResponse();
   useEffect(() => {
+    if (!ready) return;
     const placeId = arrivalPlaceIdFrom(last);
     if (!placeId) return;
-    router.push({ pathname: '/arrival/[placeId]', params: { placeId } });
-    Notifications.clearLastNotificationResponseAsync().catch(() => {});
-  }, [last]);
+    const t = setTimeout(() => {
+      try {
+        router.push({ pathname: '/arrival/[placeId]', params: { placeId } });
+        Notifications.clearLastNotificationResponseAsync().catch(() => {});
+      } catch {
+        // 아직 붙지 않았으면 다음 렌더에서 다시 시도한다.
+      }
+    }, 0);
+    return () => clearTimeout(t);
+  }, [last, ready]);
 }
 
 export default function RootLayout() {
@@ -40,7 +46,7 @@ export default function RootLayout() {
     SpaceGrotesk_700Bold,
   });
   const ready = fontsLoaded || fontError != null;
-  useArrivalFromNotification();
+  useArrivalFromNotification(ready);
 
   useEffect(() => {
     getRepo().purgeOldAlerts(Date.now());

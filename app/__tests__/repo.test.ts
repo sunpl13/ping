@@ -68,6 +68,24 @@ describe('repo: 브랜드·품목', () => {
   });
 });
 
+describe('repo: 지점 캐시', () => {
+  const place = (id: string, brandNorm: string) => ({ id, brandNorm, name: `${brandNorm} 가상점`, category: null, phone: null, roadAddress: null, lat: 37.5, lng: 127 });
+  it('같은 지점이 두 브랜드로 와도 서로 덮어쓰지 않는다', () => {
+    const repo = memoryRepo();
+    repo.replacePlaces(['다이소', '약국'], [place('k1', '다이소'), place('k1', '약국')], T);
+    expect(repo.placesForBrands(['다이소'])).toHaveLength(1);
+    expect(repo.placesForBrands(['약국'])).toHaveLength(1);
+    repo.replacePlaces(['다이소'], [], T);
+    expect(repo.placesForBrands(['약국'])).toHaveLength(1);
+    expect(repo.placesForBrands(['다이소'])).toHaveLength(0);
+  });
+  it('설정의 끝 시각은 24:00까지', () => {
+    const repo = memoryRepo();
+    repo.setSetting('windowEndMin', 1440);
+    expect(repo.getSettings().windowEndMin).toBe(1440);
+  });
+});
+
 describe('repo: 설정·알림·데이터 지우기', () => {
   it('설정 기본값과 저장', () => {
     const repo = memoryRepo();

@@ -278,8 +278,9 @@ export function createRepo(db: Db) {
         .all<PlaceRow>(`SELECT * FROM places_cache WHERE brand_norm IN (${placeholders(brandNorms.length)})`, ...brandNorms)
         .map(toPlace);
     },
+    /** 같은 지점이 두 브랜드로 저장돼 있으면 하나만 돌려준다(복합 매장은 placesAt 사용) */
     getPlace(id: string): CachedPlace | null {
-      const r = db.first<PlaceRow>('SELECT * FROM places_cache WHERE id = ?', id);
+      const r = db.first<PlaceRow>('SELECT * FROM places_cache WHERE id = ? LIMIT 1', id);
       return r ? toPlace(r) : null;
     },
 
@@ -338,6 +339,27 @@ export function createRepo(db: Db) {
     },
     purgeOldAlerts(now: number) {
       db.run('DELETE FROM alert_log WHERE fired_at < ?', now - ALERT_KEEP_MS);
+    },
+
+    // ── 등록 직후 진입 무시 ──
+    setSuppressedEnters(placeIds: string[], at: number) {
+      db.run(
+        'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+        'suppressedEnters',
+        JSON.stringify({ placeIds, at }),
+      );
+    },
+    getSuppressedEnters(): { placeIds: string[]; at: number } {
+      const r = db.first<{ value: string }>("SELECT value FROM settings WHERE key = 'suppressedEnters'");
+      try {
+        const v = r ? (JSON.parse(r.value) as { placeIds?: unknown; at?: unknown }) : null;
+        if (v && Array.isArray(v.placeIds) && typeof v.at === 'number') {
+          return { placeIds: v.placeIds.filter((x): x is string => typeof x === 'string'), at: v.at };
+        }
+      } catch {
+        // 깨진 값은 무시
+      }
+      return { placeIds: [], at: 0 };
     },
 
     // ── 브랜드 요청 ──

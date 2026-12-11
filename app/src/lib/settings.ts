@@ -30,8 +30,9 @@ export function parseSettings(rows: { key: string; value: string }[]): Settings 
   return {
     radiusM: radius === 300 ? 300 : 100,
     cooldown: cooldown === 'hour' ? 'hour' : 'day',
-    windowStartMin: clampMin(num('windowStartMin', DEFAULT_SETTINGS.windowStartMin)),
-    windowEndMin: clampMin(num('windowEndMin', DEFAULT_SETTINGS.windowEndMin)),
+    windowStartMin: clampMin(num('windowStartMin', DEFAULT_SETTINGS.windowStartMin), 24 * 60 - 1),
+    // 끝은 24:00(1440)까지 허용. 끝 시각은 포함하지 않으므로 1440이면 자정 직전까지 울린다.
+    windowEndMin: clampMin(num('windowEndMin', DEFAULT_SETTINGS.windowEndMin), 24 * 60),
     onboarded: m.get('onboarded') === '1',
   };
 }
@@ -41,8 +42,13 @@ export function serializeSetting<K extends keyof Settings>(key: K, value: Settin
   return String(value);
 }
 
-function clampMin(v: number) {
-  return Math.min(24 * 60 - 1, Math.max(0, Math.round(v)));
+function clampMin(v: number, max: number) {
+  return Math.min(max, Math.max(0, Math.round(v)));
+}
+
+/** 08:00 형식 */
+export function formatHHMM(min: number): string {
+  return `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 }
 
 export function formatClock(min: number): string {

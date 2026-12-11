@@ -24,7 +24,7 @@ const MIGRATIONS: string[] = [
     used_at INTEGER NOT NULL
   );
   CREATE TABLE places_cache (
-    id TEXT PRIMARY KEY,
+    id TEXT NOT NULL,
     brand_norm TEXT NOT NULL,
     name TEXT NOT NULL,
     category TEXT,
@@ -32,7 +32,8 @@ const MIGRATIONS: string[] = [
     road_address TEXT,
     lat REAL NOT NULL,
     lng REAL NOT NULL,
-    fetched_at INTEGER NOT NULL
+    fetched_at INTEGER NOT NULL,
+    PRIMARY KEY (id, brand_norm)
   );
   CREATE INDEX places_cache_brand_idx ON places_cache(brand_norm);
   CREATE TABLE muted_places (

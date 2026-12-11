@@ -46,7 +46,8 @@ export function selectRegions(
         notifyOnExit: false,
       }),
     );
-  if (!picked.length) return [];
+  // 지점이 0개여도 재조회 영역은 둔다. 그래야 새 동네로 가면 다시 받는다.
+  if (!opts.activeBrandNorms.size) return [];
   return [
     ...picked,
     {

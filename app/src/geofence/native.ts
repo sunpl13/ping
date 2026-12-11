@@ -5,7 +5,7 @@ import * as TaskManager from 'expo-task-manager';
 
 import { getRepo } from '@/db';
 import type { LatLng } from '@/lib/geo';
-import { presentArrival } from '@/notify';
+import { notificationPermission, presentArrival } from '@/notify';
 import { fetchNearby } from '@/places/api';
 
 import { handleRegionEvent, refreshRegions, type RefreshOutcome } from './engine';
@@ -70,7 +70,14 @@ if (!TaskManager.isTaskDefined(GEOFENCE_TASK)) {
     const enter = data.eventType === LocationGeofencingEventType.Enter;
     const outcome = handleRegionEvent(data.region.identifier, enter, { repo: getRepo(), now: () => new Date() });
     if (outcome.kind === 'notify') {
-      await presentArrival(outcome.payload).catch(() => {});
+      // 알림을 실제로 띄운 경우에만 재알림 간격·내역을 남긴다.
+      if ((await notificationPermission().catch(() => 'denied')) !== 'granted') return;
+      try {
+        await presentArrival(outcome.payload);
+        outcome.commit();
+      } catch {
+        // 띄우지 못하면 기록하지 않는다. 다음 진입 때 다시 시도한다.
+      }
     } else if (outcome.kind === 'refresh') {
       // [미확인] iOS 백그라운드 시간 안에 서버 호출이 끝나는지. 실패하면 캐시로 등록된다.
       await syncGeofences().catch(() => {});

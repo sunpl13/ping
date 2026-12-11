@@ -1,4 +1,4 @@
-import { handleRegionEvent, refreshRegions } from '@/geofence/engine';
+import { handleRegionEvent, INITIAL_ENTER_GRACE_MS, refreshRegions } from '@/geofence/engine';
 import { REFRESH_ID } from '@/geofence/select';
 import type { NearbyResult } from '@/places/api';
 
@@ -49,7 +49,7 @@ describe('refreshRegions', () => {
   it('서버 지점으로 캐시를 채우고 지역을 등록한다', async () => {
     const t = setup();
     const out = await refreshRegions(me, t.deps);
-    expect(out).toEqual({ status: 'ok', regions: 4, source: 'server', failedBrands: [] });
+    expect(out).toEqual({ status: 'ok', regions: 3, source: 'server', failedBrands: [] });
     expect(t.started[0].map((r) => r.identifier)).toEqual(['place:d1', 'place:o1', 'place:d2', REFRESH_ID]);
   });
 
@@ -58,7 +58,7 @@ describe('refreshRegions', () => {
     await refreshRegions(me, t.deps);
     t.setServer(new Error('offline'));
     const out = await refreshRegions(me, t.deps);
-    expect(out).toMatchObject({ source: 'cache', regions: 4 });
+    expect(out).toMatchObject({ source: 'cache', regions: 3 });
   });
 
   it('서버가 실패한 브랜드의 캐시는 지우지 않는다', async () => {
@@ -85,30 +85,63 @@ describe('refreshRegions', () => {
   });
 });
 
+// 등록 직후 무시 시간이 지난 뒤
+const later = <D extends { now: () => Date }>(d: D): D => ({ ...d, now: () => new Date(noon.getTime() + INITIAL_ENTER_GRACE_MS + 1000) });
+
+describe('등록 직후 진입·지점 0개', () => {
+  it('등록할 때 이미 반경 안인 지점의 진입은 잠시 무시한다(OS 초기 진입 이벤트)', async () => {
+    const t = setup();
+    await refreshRegions(me, t.deps); // d1(약 22m), o1(약 33m)이 100m 안
+    expect(handleRegionEvent('place:d1', true, t.deps)).toEqual({ kind: 'ignored', reason: 'initial_inside' });
+    expect(handleRegionEvent('place:d2', true, t.deps).kind).toBe('notify');
+    expect(handleRegionEvent('place:d1', true, later(t.deps)).kind).toBe('notify');
+  });
+
+  it('알림을 띄우지 못해 commit하지 않으면 기록·간격이 남지 않는다', async () => {
+    const t = setup();
+    await refreshRegions(me, t.deps);
+    const a = handleRegionEvent('place:d2', true, t.deps);
+    expect(a.kind).toBe('notify');
+    expect(t.repo.lastAlerts().size).toBe(0);
+    expect(handleRegionEvent('place:d2', true, t.deps).kind).toBe('notify');
+  });
+
+  it('주변 지점이 0개여도 재조회 영역은 등록한다', async () => {
+    const t = setup();
+    t.setServer({ cell: 'x', failed: [], places: [] });
+    const out = await refreshRegions(me, t.deps);
+    expect(out).toMatchObject({ status: 'ok', regions: 0 });
+    expect(t.started[0].map((r) => r.identifier)).toEqual([REFRESH_ID]);
+  });
+});
+
 describe('handleRegionEvent', () => {
   it('진입하면 근처 브랜드를 묶어 알림 하나, 같은 날 다시 진입하면 안 울린다', async () => {
     const t = setup();
     await refreshRegions(me, t.deps);
-    const out = handleRegionEvent('place:d1', true, t.deps);
+    const out = handleRegionEvent('place:d1', true, later(t.deps));
     expect(out.kind).toBe('notify');
     if (out.kind !== 'notify') return;
+    expect(t.repo.listAlerts(noon.getTime())).toHaveLength(0);
+    out.commit();
     expect(out.payload.title).toBe('🔔 근처에 다이소·올리브영이 있어요');
     expect(out.payload.body).toBe('사려던 것 3개, 지금 들러볼까요?');
     expect(out.payload.data).toEqual({ placeId: 'd1', kind: 'arrival' });
     expect(t.repo.listAlerts(noon.getTime())).toHaveLength(1);
 
-    expect(handleRegionEvent('place:d1', true, t.deps)).toEqual({ kind: 'ignored', reason: 'cooldown' });
+    expect(handleRegionEvent('place:d1', true, later(t.deps))).toEqual({ kind: 'ignored', reason: 'cooldown' });
     // 묶여서 함께 울린 올리브영도 오늘은 다시 안 울린다
-    expect(handleRegionEvent('place:o1', true, t.deps)).toEqual({ kind: 'ignored', reason: 'cooldown' });
+    expect(handleRegionEvent('place:o1', true, later(t.deps))).toEqual({ kind: 'ignored', reason: 'cooldown' });
   });
 
   it('1시간 설정이면 1시간 뒤 다시 울린다', async () => {
     const t = setup();
     t.repo.setSetting('cooldown', 'hour');
     await refreshRegions(me, t.deps);
-    handleRegionEvent('place:d2', true, t.deps);
-    const later = { ...t.deps, now: () => new Date(noon.getTime() + 60 * 60 * 1000) };
-    expect(handleRegionEvent('place:d2', true, later).kind).toBe('notify');
+    const first = handleRegionEvent('place:d2', true, t.deps);
+    if (first.kind === 'notify') first.commit();
+    const hourLater = { ...t.deps, now: () => new Date(noon.getTime() + 60 * 60 * 1000) };
+    expect(handleRegionEvent('place:d2', true, hourLater).kind).toBe('notify');
   });
 
   it('시간대 밖이면 안 울린다', async () => {

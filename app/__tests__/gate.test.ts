@@ -15,6 +15,11 @@ describe('inWindow', () => {
     expect(inWindow(at(2, 0), 1320, 120)).toBe(false);
     expect(inWindow(at(12, 0), 1320, 120)).toBe(false);
   });
+  it('끝이 24:00이면 23:59까지 울린다', () => {
+    expect(inWindow(at(23, 59), 480, 1440)).toBe(true);
+    expect(inWindow(at(7, 59), 480, 1440)).toBe(false);
+    expect(inWindow(at(3, 0), 0, 1440)).toBe(true);
+  });
   it('시작=끝이면 하루 종일', () => {
     expect(inWindow(at(3, 0), 600, 600)).toBe(true);
   });

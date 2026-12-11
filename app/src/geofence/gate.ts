@@ -5,7 +5,8 @@ const HOUR_MS = 60 * 60 * 1000;
 /** 알림 시간대 안인가. 끝이 시작보다 작으면 자정을 넘는 시간대(예: 22시~2시). 끝 시각은 포함하지 않는다. */
 export function inWindow(now: Date, startMin: number, endMin: number): boolean {
   const m = now.getHours() * 60 + now.getMinutes();
-  if (startMin === endMin) return true; // 같으면 하루 종일
+  if (startMin === endMin || (startMin === 0 && endMin >= 24 * 60)) return true; // 하루 종일
+  if (endMin >= 24 * 60) return m >= startMin;
   if (startMin < endMin) return m >= startMin && m < endMin;
   return m >= startMin || m < endMin;
 }

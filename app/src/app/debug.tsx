@@ -4,14 +4,22 @@ import * as TaskManager from 'expo-task-manager';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
+import { Redirect } from 'expo-router';
+
 import { getRepo } from '@/db';
+import { SHOW_TRIAL_TOOLS } from '@/lib/flags';
 import { GEOFENCE_TASK, syncGeofences } from '@/geofence/native';
 import { colors } from '@/theme';
 import { Text } from '@/ui/text';
 
 type TaskInfo = { taskName: string; options?: { regions?: { identifier?: string; radius: number }[] } };
 
-export default function Debug() {
+export default function DebugScreen() {
+  if (!SHOW_TRIAL_TOOLS) return <Redirect href="/" />;
+  return <Debug />;
+}
+
+function Debug() {
   const [log, setLog] = useState<string[]>([]);
   const add = (s: string) => setLog((l) => [`${new Date().toLocaleTimeString()} ${s}`, ...l].slice(0, 50));
 

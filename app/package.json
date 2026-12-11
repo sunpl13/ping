@@ -1,7 +1,7 @@
 {
   "name": "ping",
   "version": "1.0.0",
-  "main": "expo-router/entry",
+  "main": "index.ts",
   "dependencies": {
     "@expo-google-fonts/noto-sans-kr": "^0.4.4",
     "@expo-google-fonts/space-grotesk": "^0.4.1",
