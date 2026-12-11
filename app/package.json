@@ -69,7 +69,7 @@
     "preset": "jest-expo",
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "/supabase/"
+      "/__tests__/helpers/"
     ]
   }
 }

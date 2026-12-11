@@ -1,0 +1,128 @@
+import { handleRegionEvent, refreshRegions } from '@/geofence/engine';
+import { REFRESH_ID } from '@/geofence/select';
+import type { NearbyResult } from '@/places/api';
+
+import { memoryRepo } from './helpers/memoryDb';
+
+const noon = new Date(2026, 11, 11, 12, 0);
+const me = { latitude: 37.5, longitude: 127 };
+const serverPlace = (id: string, brand_norm: string, dLat: number) => ({
+  id,
+  brand_norm,
+  name: `${brand_norm} 가상${id}점`,
+  category: null,
+  phone: null,
+  road_address: null,
+  lat: 37.5 + dLat,
+  lng: 127,
+});
+
+function setup() {
+  const repo = memoryRepo();
+  repo.addBrandWithItems('다이소', [{ name: '건전지 AA' }, { name: '수세미' }], noon.getTime() - 10);
+  repo.addBrandWithItems('올리브영', [{ name: '선크림' }], noon.getTime() - 5);
+  const started: { identifier: string }[][] = [];
+  let stopped = 0;
+  let server: NearbyResult | Error = {
+    cell: 'x',
+    failed: [],
+    places: [serverPlace('d1', '다이소', 0.0002), serverPlace('d2', '다이소', 0.01), serverPlace('o1', '올리브영', 0.0003)],
+  };
+  const deps = {
+    repo,
+    now: () => noon,
+    fetchNearby: async () => {
+      if (server instanceof Error) throw server;
+      return server;
+    },
+    startGeofencing: async (r: { identifier: string }[]) => {
+      started.push(r);
+    },
+    stopGeofencing: async () => {
+      stopped++;
+    },
+  };
+  return { repo, deps, started, stopped: () => stopped, setServer: (s: NearbyResult | Error) => (server = s) };
+}
+
+describe('refreshRegions', () => {
+  it('서버 지점으로 캐시를 채우고 지역을 등록한다', async () => {
+    const t = setup();
+    const out = await refreshRegions(me, t.deps);
+    expect(out).toEqual({ status: 'ok', regions: 4, source: 'server', failedBrands: [] });
+    expect(t.started[0].map((r) => r.identifier)).toEqual(['place:d1', 'place:o1', 'place:d2', REFRESH_ID]);
+  });
+
+  it('오프라인이면 캐시로 등록한다', async () => {
+    const t = setup();
+    await refreshRegions(me, t.deps);
+    t.setServer(new Error('offline'));
+    const out = await refreshRegions(me, t.deps);
+    expect(out).toMatchObject({ source: 'cache', regions: 4 });
+  });
+
+  it('서버가 실패한 브랜드의 캐시는 지우지 않는다', async () => {
+    const t = setup();
+    await refreshRegions(me, t.deps);
+    t.setServer({ cell: 'x', failed: ['올리브영'], places: [serverPlace('d1', '다이소', 0.0002)] });
+    await refreshRegions(me, t.deps);
+    expect(t.repo.getPlace('o1')).not.toBeNull();
+    expect(t.repo.getPlace('d2')).toBeNull();
+  });
+
+  it('살 것이 없으면 감시를 멈춘다', async () => {
+    const t = setup();
+    for (const b of t.repo.listBrands()) t.repo.checkAllItems(b.id, noon.getTime());
+    expect(await refreshRegions(me, t.deps)).toEqual({ status: 'no_brands' });
+    expect(t.stopped()).toBe(1);
+  });
+
+  it('그만 알린 지점은 등록하지 않는다', async () => {
+    const t = setup();
+    t.repo.mutePlace('d1', '다이소 가상d1점', noon.getTime());
+    await refreshRegions(me, t.deps);
+    expect(t.started[0].map((r) => r.identifier)).not.toContain('place:d1');
+  });
+});
+
+describe('handleRegionEvent', () => {
+  it('진입하면 근처 브랜드를 묶어 알림 하나, 같은 날 다시 진입하면 안 울린다', async () => {
+    const t = setup();
+    await refreshRegions(me, t.deps);
+    const out = handleRegionEvent('place:d1', true, t.deps);
+    expect(out.kind).toBe('notify');
+    if (out.kind !== 'notify') return;
+    expect(out.payload.title).toBe('🔔 근처에 다이소·올리브영이 있어요');
+    expect(out.payload.body).toBe('사려던 것 3개, 지금 들러볼까요?');
+    expect(out.payload.data).toEqual({ placeId: 'd1', kind: 'arrival' });
+    expect(t.repo.listAlerts(noon.getTime())).toHaveLength(1);
+
+    expect(handleRegionEvent('place:d1', true, t.deps)).toEqual({ kind: 'ignored', reason: 'cooldown' });
+    // 묶여서 함께 울린 올리브영도 오늘은 다시 안 울린다
+    expect(handleRegionEvent('place:o1', true, t.deps)).toEqual({ kind: 'ignored', reason: 'cooldown' });
+  });
+
+  it('1시간 설정이면 1시간 뒤 다시 울린다', async () => {
+    const t = setup();
+    t.repo.setSetting('cooldown', 'hour');
+    await refreshRegions(me, t.deps);
+    handleRegionEvent('place:d2', true, t.deps);
+    const later = { ...t.deps, now: () => new Date(noon.getTime() + 60 * 60 * 1000) };
+    expect(handleRegionEvent('place:d2', true, later).kind).toBe('notify');
+  });
+
+  it('시간대 밖이면 안 울린다', async () => {
+    const t = setup();
+    await refreshRegions(me, t.deps);
+    const night = { ...t.deps, now: () => new Date(2026, 11, 11, 23, 0) };
+    expect(handleRegionEvent('place:d2', true, night)).toEqual({ kind: 'ignored', reason: 'window' });
+  });
+
+  it('재조회 영역을 벗어나면 refresh, 이탈·모르는 지역은 무시', () => {
+    const t = setup();
+    expect(handleRegionEvent(REFRESH_ID, false, t.deps)).toEqual({ kind: 'refresh' });
+    expect(handleRegionEvent('place:d1', false, t.deps).kind).toBe('ignored');
+    expect(handleRegionEvent('place:none', true, t.deps)).toEqual({ kind: 'ignored', reason: 'unknown_place' });
+    expect(handleRegionEvent('weird', true, t.deps)).toEqual({ kind: 'ignored', reason: 'unknown_region' });
+  });
+});
