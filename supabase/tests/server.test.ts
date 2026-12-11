@@ -50,6 +50,18 @@ describe('isBrandMatch', () => {
     const ok = docs.filter((d) => isBrandMatch('다이소', d)).map((d) => d.id);
     assert.deepEqual(ok, ['1001', '1002']);
   });
+  it('같은 이름으로 시작하는 다른 브랜드는 거른다', () => {
+    const base = docs[0];
+    const emart = (place_name: string, cat: string) => ({ ...base, place_name, category_name: `가정,생활 > 슈퍼마켓 > ${cat}` });
+    assert.ok(isBrandMatch('이마트', emart('이마트 가상점', '이마트')));
+    assert.ok(!isBrandMatch('이마트', emart('이마트24 가상점', '이마트24')));
+    assert.ok(!isBrandMatch('이마트', emart('이마트에브리데이 가상점', '이마트에브리데이')));
+    // 분류에 브랜드가 없을 때는 이름 규칙
+    const plain = (place_name: string) => ({ ...base, place_name, category_name: '가정,생활 > 생활용품점' });
+    assert.ok(isBrandMatch('다이소', plain('다이소 가상점')));
+    assert.ok(!isBrandMatch('다이소', plain('다이소앞약국')));
+    assert.ok(!isBrandMatch('이마트', plain('이마트24 가상점')));
+  });
   it('업종 이름 등록: 약국', () => {
     const doc: KakaoDocument = { ...docs[0], place_name: '가상온누리약국', category_name: '의료,건강 > 약국' };
     assert.ok(isBrandMatch('약국', doc));
@@ -145,7 +157,7 @@ describe('handleNearby', () => {
     assert.equal(Number(u.searchParams.get('x')), c.lng);
   });
 
-  for (const bad of [null, {}, { cell: 'abc', brands: ['다이소'] }, { cell: 'wydm9a', brands: ['x'] }, { cell, brands: [] }, { cell, brands: [' '] }, { cell, brands: ['가'.repeat(41)] }, { cell, brands: Array(31).fill('a') }]) {
+  for (const bad of [null, {}, { cell: 'abc', brands: ['다이소'] }, { cell: encode(48.85, 2.35), brands: ['다이소'] }, { cell, brands: [] }, { cell, brands: [' '] }, { cell, brands: ['가'.repeat(41)] }, { cell, brands: Array(31).fill('a') }]) {
     it(`잘못된 입력 거부: ${JSON.stringify(bad)?.slice(0, 60)}`, async () => {
       await assert.rejects(
         handleNearby(bad, { store: new MemoryStore(), fetch: fakeKakao().fn, kakaoKey: 'test-key', now: () => t0 }),
@@ -153,6 +165,65 @@ describe('handleNearby', () => {
       );
     });
   }
+});
+
+describe('카카오 페이지·잘림', () => {
+  const cell = encode(37.5001, 127.0001);
+  const t0 = new Date('2026-12-11T00:00:00Z');
+  const page = (ids: string[], isEnd: boolean) => ({
+    documents: ids.map((id) => ({ ...fixture.documents[0], id, place_name: `다이소 가상${id}점` })),
+    meta: { is_end: isEnd },
+  });
+
+  it('is_end까지 페이지를 넘기고, 3페이지에서 안 끝나면 1km로 다시 묻고 합친다', async () => {
+    const calls: URL[] = [];
+    const fetchFn = async (url: string) => {
+      const u = new URL(url);
+      calls.push(u);
+      const p = Number(u.searchParams.get('page'));
+      const r = u.searchParams.get('radius');
+      const body = r === '2000' ? page([`w${p}`, 'dup'], false) : page([`n${p}`, 'dup'], p === 2);
+      return { ok: true, status: 200, json: async () => body };
+    };
+    const store = new MemoryStore();
+    const res = await handleNearby({ cell, brands: ['다이소'] }, { store, fetch: fetchFn, kakaoKey: 'test-key', now: () => t0 });
+    assert.deepEqual(calls.map((u) => `${u.searchParams.get('radius')}:${u.searchParams.get('page')}`), ['2000:1', '2000:2', '2000:3', '1000:1', '1000:2']);
+    const ids = res.places.map((p) => p.id).sort();
+    assert.deepEqual(ids, ['dup', 'n1', 'n2', 'w1', 'w2', 'w3']);
+    // 1km에서는 끝났으므로 잘리지 않은 것으로 30일 기록
+    assert.equal(store.cells.get(`${cell}|다이소`)?.getTime(), t0.getTime());
+  });
+
+  it('1km에서도 잘리면 하루 뒤 다시 받게 기록한다', async () => {
+    const fetchFn = async (url: string) => {
+      const p = Number(new URL(url).searchParams.get('page'));
+      return { ok: true, status: 200, json: async () => page([`x${url.length}${p}`], false) };
+    };
+    const store = new MemoryStore();
+    let now = t0;
+    const deps = { store, fetch: fetchFn, kakaoKey: 'test-key', now: () => now };
+    await handleNearby({ cell, brands: ['다이소'] }, deps);
+    const at = store.cells.get(`${cell}|다이소`)!;
+    assert.equal(t0.getTime() - at.getTime(), CELL_TTL_MS - 24 * 60 * 60 * 1000);
+  });
+
+  it('한 요청에서 새로 받는 브랜드는 8개까지, 동시 4개까지', async () => {
+    let inFlight = 0;
+    let peak = 0;
+    const queries = new Set<string>();
+    const fetchFn = async (url: string) => {
+      inFlight++;
+      peak = Math.max(peak, inFlight);
+      queries.add(new URL(url).searchParams.get('query')!);
+      await new Promise((r) => setTimeout(r, 5));
+      inFlight--;
+      return { ok: true, status: 200, json: async () => ({ documents: [], meta: { is_end: true } }) };
+    };
+    const brands = Array.from({ length: 12 }, (_, i) => `가상브랜드${i}`);
+    await handleNearby({ cell, brands }, { store: new MemoryStore(), fetch: fetchFn, kakaoKey: 'test-key', now: () => t0 });
+    assert.equal(queries.size, 8);
+    assert.ok(peak <= 4, `peak ${peak}`);
+  });
 });
 
 describe('parseBrandRequest', () => {

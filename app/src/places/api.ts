@@ -51,7 +51,11 @@ async function call(path: string, body: unknown, fetchFn: typeof fetch = fetch):
 // 정확한 좌표 대신 셀 ID만 보낸다(설계 문서 6절).
 export async function fetchNearby(pos: LatLng, brands: string[], fetchFn?: typeof fetch): Promise<NearbyResult> {
   const res = await call('nearby-places', { cell: cellOf(pos), brands }, fetchFn);
-  return (await res.json()) as NearbyResult;
+  try {
+    return (await res.json()) as NearbyResult;
+  } catch {
+    throw new PlacesUnavailable('bad_json');
+  }
 }
 
 export async function sendBrandRequest(name: string, fetchFn?: typeof fetch): Promise<void> {

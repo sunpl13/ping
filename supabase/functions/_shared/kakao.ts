@@ -34,6 +34,7 @@ export const KAKAO_RADIUS_M = 2000;
 // [미확인] 한 페이지 15건. 페이지 한도는 시험판에서 확인한다. 시험판은 3페이지(45건)까지만 부른다.
 const PAGE_SIZE = 15;
 const MAX_PAGES = 3;
+const NARROW_RADIUS_M = 1000;
 
 // 브랜드 이름으로 검색해도 섞여 나오는 업종(예: "다이소 앞 주차장"). 실데이터를 보며 다듬는다.
 const EXCLUDED_GROUPS = new Set(['PK6', 'SW8', 'AG2', 'OL7']);
@@ -43,10 +44,16 @@ export function isBrandMatch(brandNorm: string, doc: KakaoDocument): boolean {
   if (EXCLUDED_GROUPS.has(doc.category_group_code)) return false;
   const name = normalizeBrand(doc.place_name);
   if (EXCLUDED_NAME_PARTS.some((part) => name.includes(part))) return false;
-  if (name.startsWith(brandNorm)) return true;
-  // "약국"처럼 업종 이름으로 등록한 경우: 분류의 마지막 단계가 같으면 통과("온누리약국")
-  const lastCategory = doc.category_name.split('>').pop() ?? '';
-  return normalizeBrand(lastCategory) === brandNorm && name.endsWith(brandNorm);
+  const lastCategory = normalizeBrand(doc.category_name.split('>').pop() ?? '');
+
+  // 1) 분류의 마지막 단계가 브랜드면 통과("… > 다이소"). "약국"처럼 업종 이름으로 등록해도 여기서 통과한다.
+  if (lastCategory === brandNorm) return true;
+  // 2) 분류가 같은 이름으로 시작하는 다른 브랜드면 거른다("이마트24", "이마트에브리데이").
+  if (lastCategory.startsWith(brandNorm)) return false;
+  // 3) 분류에 브랜드가 없으면 이름으로 본다. 브랜드 뒤가 비었거나 "…점"이고 숫자로 시작하지 않아야 한다.
+  if (!name.startsWith(brandNorm)) return false;
+  const rest = name.slice(brandNorm.length);
+  return rest === '' || (rest.endsWith('점') && !/^[0-9]/.test(rest));
 }
 
 export function toPlaceRow(brandNorm: string, doc: KakaoDocument): PlaceRow | null {
@@ -72,19 +79,20 @@ export type FetchLike = (url: string, init: { headers: Record<string, string> })
   json(): Promise<unknown>;
 }>;
 
-export async function searchKakao(
+async function searchPages(
   fetchFn: FetchLike,
   restKey: string,
   query: string,
   center: { lat: number; lng: number },
-): Promise<KakaoDocument[]> {
+  radiusM: number,
+): Promise<{ docs: KakaoDocument[]; truncated: boolean }> {
   const out: KakaoDocument[] = [];
   for (let page = 1; page <= MAX_PAGES; page++) {
     const params = new URLSearchParams({
       query,
       x: String(center.lng),
       y: String(center.lat),
-      radius: String(KAKAO_RADIUS_M),
+      radius: String(radiusM),
       size: String(PAGE_SIZE),
       page: String(page),
       sort: 'distance',
@@ -95,7 +103,22 @@ export async function searchKakao(
     if (!res.ok) throw new Error(`kakao ${res.status}`);
     const body = (await res.json()) as KakaoResponse;
     out.push(...body.documents);
-    if (body.meta.is_end) break;
+    if (body.meta.is_end) return { docs: out, truncated: false };
   }
-  return out;
+  return { docs: out, truncated: true };
+}
+
+// 2km에서 45건이 넘어 잘리면 가까운 1km를 한 번 더 묻고 합친다(먼 곳은 빠질 수 있음).
+export async function searchKakao(
+  fetchFn: FetchLike,
+  restKey: string,
+  query: string,
+  center: { lat: number; lng: number },
+): Promise<{ docs: KakaoDocument[]; truncated: boolean }> {
+  const wide = await searchPages(fetchFn, restKey, query, center, KAKAO_RADIUS_M);
+  if (!wide.truncated) return wide;
+  const near = await searchPages(fetchFn, restKey, query, center, NARROW_RADIUS_M);
+  const byId = new Map<string, KakaoDocument>();
+  for (const d of [...near.docs, ...wide.docs]) if (!byId.has(d.id)) byId.set(d.id, d);
+  return { docs: [...byId.values()], truncated: near.truncated };
 }

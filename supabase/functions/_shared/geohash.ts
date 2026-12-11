@@ -47,3 +47,9 @@ export function decodeCenter(hash: string): { lat: number; lng: number } {
   const b = decodeBounds(hash);
   return { lat: (b.latMin + b.latMax) / 2, lng: (b.lngMin + b.lngMax) / 2 };
 }
+
+// 한국 범위(대략). 이 밖의 셀은 받지 않는다(카카오 호출 남용 방지).
+export function isKoreanCell(hash: string): boolean {
+  const c = decodeCenter(hash);
+  return c.lat >= 33 && c.lat <= 39 && c.lng >= 124 && c.lng <= 132;
+}

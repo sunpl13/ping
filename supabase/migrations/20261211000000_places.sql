@@ -63,6 +63,8 @@ as $$
          st_y(p.geom::geometry) as lat, st_x(p.geom::geometry) as lng
   from public.places p
   where p.brand_norm = any(brands)
+    -- 30일(+하루 여유) 넘게 다시 확인되지 않은 지점은 폐점으로 보고 내보내지 않는다
+    and p.fetched_at > now() - interval '31 days'
     and st_dwithin(p.geom, st_setsrid(st_makepoint(center_lng, center_lat), 4326)::geography, radius_m)
 $$;
 

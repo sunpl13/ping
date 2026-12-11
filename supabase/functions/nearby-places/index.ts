@@ -14,6 +14,10 @@ const kakaoKey = Deno.env.get('KAKAO_REST_KEY') ?? '';
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
+  if (!kakaoKey) {
+    console.error('nearby-places: KAKAO_REST_KEY not set');
+    return json({ error: 'not_configured' }, 500);
+  }
   try {
     const body = await req.json().catch(() => null);
     const result = await handleNearby(body, {
