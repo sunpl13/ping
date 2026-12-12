@@ -19,6 +19,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Ping',
   slug: 'ping',
+  owner: 'overall',
+  extra: {
+    ...config.extra,
+    eas: { projectId: 'e93de9c6-a15c-4344-9fad-404125a7249c' },
+  },
   version: '0.1.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
@@ -30,6 +35,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     bundleIdentifier: 'com.sooplive.ping',
     supportsTablet: false,
     infoPlist: {
+      ITSAppUsesNonExemptEncryption: false,
       NSLocationWhenInUseUsageDescription: LOCATION_WHEN_IN_USE,
       NSLocationAlwaysAndWhenInUseUsageDescription: LOCATION_ALWAYS,
       NSPhotoLibraryUsageDescription: '사려는 물건 사진을 붙이려면 사진 접근이 필요해요.',
@@ -84,7 +90,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     'expo-font',
-    'expo-build-properties',
+    [
+      'expo-build-properties',
+      // 네이버 지도 Android SDK(com.naver.maps:map-sdk)는 Maven Central에 없고 네이버 저장소에만 있다.
+      { android: { extraMavenRepos: ['https://repository.map.naver.com/archive/maven'] } },
+    ],
     [
       'react-native-google-mobile-ads',
       {
