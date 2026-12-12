@@ -14,11 +14,11 @@
 - 45건에서 잘리면 1km로 한 번 더 묻고, 그래도 잘리면 하루 뒤 다시 받는다. 31일 넘게 다시 확인되지 않은 지점은 내보내지 않는다.
 - **남은 위험:** anon 키는 앱에 들어 있으므로 누구나 함수를 부를 수 있다. 출시 전에 요청 횟수 제한(예: IP·기기 단위)을 붙여야 한다 [미구현].
 
-## 배포
+## 배포 (Supabase CLI 3)
 
 ```bash
 supabase link --project-ref <프로젝트>
-supabase db push
+supabase db push --remote
 supabase secrets set KAKAO_REST_KEY=<카카오 REST 키>   # 레포에 적지 않는다
 supabase functions deploy nearby-places
 supabase functions deploy brand-request
@@ -32,4 +32,8 @@ supabase functions deploy brand-request
 npm run test:server   # 레포 루트에서. Node 24 필요
 ```
 
-카카오는 `tests/fixtures/`의 가상 응답으로 대신한다. Deno 타입 검사(`deno check`)와 실제 배포는 아직 하지 않았다.
+카카오는 `tests/fixtures/`의 가상 응답으로 대신한다. Edge Function 타입은 레포 루트에서 아래 명령으로 확인한다.
+
+```bash
+deno check --no-lock --node-modules-dir=none supabase/functions/nearby-places/index.ts supabase/functions/brand-request/index.ts
+```
