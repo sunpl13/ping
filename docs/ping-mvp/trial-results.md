@@ -1,7 +1,7 @@
 # Ping 시험판 실측 기록
 
 > 계획: `docs/superpowers/plans/2026-12-11-ping-trial-build.md` 단계 7 · 기준: [spec.md](spec.md) §2
-> 상태(2026-12-12): 서버 검색 검증, iOS·Android 개발 빌드 완료. iPhone에 설치함. 실행 확인과 현장 측정 대기 중.
+> 상태(2026-12-14): 번들 ID를 `app.pingnear.ping`으로 바꾸고 아이콘을 넣은 시험판(preview) 빌드를 iPhone에 설치함. 현장 측정 대기 중.
 
 ## 0. 준비
 
@@ -23,6 +23,7 @@
 | 환경설정 | 카카오 REST 키는 Supabase의 `KAKAO_REST_KEY`에 저장. 네이버 지도 Client ID와 Supabase URL·anon 키는 `app/.env.local` 및 EAS `development`에 설정 |
 | iOS 개발 빌드 | [EAS 빌드](https://expo.dev/accounts/overall/projects/ping/builds/745fa8d1-0bf1-4a6b-9ab9-7ef920b80136) `FINISHED`. 서명된 IPA의 프로비저닝 프로파일에 테스트 iPhone이 포함된 것을 확인. 테스트 iPhone에 `devicectl`로 설치함. 잠금 상태라 실행은 대기 중 |
 | Android 개발 빌드 | [EAS 빌드](https://expo.dev/accounts/overall/projects/ping/builds/f61545c2-4be3-4ab2-85b3-55ff615b1a5b) `ERRORED`: 네이버 지도 SDK(`com.naver.maps:map-sdk`)를 찾지 못함. `expo-build-properties`에 네이버 Maven 저장소를 넣은 뒤(`8d1552a`) [재빌드](https://expo.dev/accounts/overall/projects/ping/builds/64853e6d-bea6-49d4-885d-adf89407d9ac) `FINISHED`. 기기 설치 전 |
+| 시험판 빌드 (2026-12-14) | 번들 ID `app.pingnear.ping`, `EXPO_PUBLIC_TRIAL=1`, B안 아이콘. [iOS](https://expo.dev/accounts/overall/projects/ping/builds/3ebd661c-a454-4ebf-8843-e7780d662447) `FINISHED`, 테스트 iPhone에 설치. [Android](https://expo.dev/accounts/overall/projects/ping/builds/ab6bef51-6eda-44f9-9854-c5ecfac20ff4) `FINISHED`, 기기 설치 전. 네이버 Maps 앱의 iOS·Android 등록 ID도 새 ID로 바꿈 |
 | 자동 검증 | 앱 테스트 72개, 서버 테스트 30개, 앱 타입 검사·린트, Edge Function 2개 Deno 타입 검사 통과. 격리된 PostGIS에서 장소 조회, 캐시 갱신, 브랜드 요청 누적 및 권한 검증 |
 
 기기 연결이 잡히면 Ping을 설치하고 실행한 뒤 지도 표시와 주변 매장 조회부터 확인한다. 네이버 콘솔 확인 중 도구 출력에 드러난 Client Secret은 콘솔에서 재발급이 필요하다. 앱에는 Client ID를 사용한다.
