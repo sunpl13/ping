@@ -10,6 +10,7 @@ import { colors, fonts } from '@/theme';
 
 // 하단 탭 4개. spec.md §6-1: 탭 전환은 움직이지 않는다.
 // iOS는 시스템 탭 바를 써서 iOS 26 이상에서 리퀴드 글래스로 그린다. Android는 기존 JS 탭 바.
+// 스크롤 아래 여백은 시스템 자동 인셋 대신 각 화면이 useTabBarInset()으로 직접 넣는다.
 export default function TabsLayout() {
   const onboarded = getRepo().getSettings().onboarded;
   if (!onboarded) return <Redirect href="/onboarding/1" />;
@@ -24,19 +25,19 @@ function TabsWithTracking() {
 function IosTabs() {
   return (
     <NativeTabs tintColor={colors.lime} iconColor={{ default: colors.sub, selected: colors.lime }}>
-      <NativeTabs.Trigger name="index" contentStyle={{ backgroundColor: colors.bg }}>
+      <NativeTabs.Trigger name="index" contentStyle={{ backgroundColor: colors.bg }} disableAutomaticContentInsets>
         <NativeTabs.Trigger.Icon sf={{ default: 'map', selected: 'map.fill' }} />
         <NativeTabs.Trigger.Label>지도</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="list" contentStyle={{ backgroundColor: colors.bg }}>
+      <NativeTabs.Trigger name="list" contentStyle={{ backgroundColor: colors.bg }} disableAutomaticContentInsets>
         <NativeTabs.Trigger.Icon sf="checklist" />
         <NativeTabs.Trigger.Label>목록</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="alerts" contentStyle={{ backgroundColor: colors.bg }}>
+      <NativeTabs.Trigger name="alerts" contentStyle={{ backgroundColor: colors.bg }} disableAutomaticContentInsets>
         <NativeTabs.Trigger.Icon sf={{ default: 'bell', selected: 'bell.fill' }} />
         <NativeTabs.Trigger.Label>알림</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="settings" contentStyle={{ backgroundColor: colors.bg }}>
+      <NativeTabs.Trigger name="settings" contentStyle={{ backgroundColor: colors.bg }} disableAutomaticContentInsets>
         <NativeTabs.Trigger.Icon sf={{ default: 'gearshape', selected: 'gearshape.fill' }} />
         <NativeTabs.Trigger.Label>설정</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>

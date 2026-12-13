@@ -9,6 +9,7 @@ import { getRepo } from '@/db';
 import type { Repo } from '@/db/repo';
 import { stopAllGeofences } from '@/geofence/native';
 import { useRepoQuery } from '@/hooks/useRepoQuery';
+import { useTabBarInset } from '@/hooks/useTabBarInset';
 import { SHOW_TRIAL_TOOLS } from '@/lib/flags';
 import { formatHHMM, type Settings } from '@/lib/settings';
 import { dataChanged } from '@/store/actions';
@@ -26,6 +27,7 @@ const readSettings = (repo: Repo) => ({ settings: repo.getSettings(), muted: rep
 /** 설정 탭(spec.md §5-11). 토글은 움직이지 않고 바로 바뀐다. */
 export default function SettingsScreen() {
   const { settings, muted } = useRepoQuery(readSettings);
+  const tabInset = useTabBarInset();
   const showToast = useUi((s) => s.showToast);
   const [windowOpen, setWindowOpen] = useState(false);
 
@@ -76,7 +78,7 @@ export default function SettingsScreen() {
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
       <Header title="설정" />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, gap: 12 }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: tabInset + 32, gap: 12 }}>
         <Section title="알림 반경">
           <Segmented
             options={[

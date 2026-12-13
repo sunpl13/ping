@@ -92,7 +92,7 @@ export default function ListScreen() {
           </Pressable>
         }
       />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 120 }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: tabInset + 120 }}>
         <FlipCard
           flipped={editing}
           onFlipEnd={markFlipDone}

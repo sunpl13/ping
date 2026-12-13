@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { Repo } from '@/db/repo';
 import { useRepoQuery } from '@/hooks/useRepoQuery';
+import { useTabBarInset } from '@/hooks/useTabBarInset';
 import { formatAlertTime } from '@/lib/dates';
 import { colors, radius } from '@/theme';
 import { Header } from '@/ui/Header';
@@ -20,13 +21,14 @@ const readAlerts = (repo: Repo) => {
 /** 받은 알림 목록. 휴대폰에만 있고 최근 30일만 보인다(spec.md §5-13). */
 export default function AlertsScreen() {
   const { now, alerts } = useRepoQuery(readAlerts);
+  const tabInset = useTabBarInset();
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
       <Header title="알림" />
       <FlatList
         data={alerts}
         keyExtractor={(a) => String(a.id)}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 8 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: tabInset + 24, gap: 8 }}
         ListEmptyComponent={
           <Text color={colors.sub} style={{ padding: 4 }}>
             아직 받은 알림이 없어요
