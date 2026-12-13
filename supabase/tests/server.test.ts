@@ -7,7 +7,7 @@ import { describe, it } from 'node:test';
 import { normalizeBrand as appNormalize } from '../../app/src/lib/brand.ts';
 import { parseBrandRequest } from '../functions/_shared/brandRequest.ts';
 import { CELL_RE, decodeBounds, decodeCenter, encode } from '../functions/_shared/geohash.ts';
-import { isBrandMatch, type KakaoDocument, type PlaceRow } from '../functions/_shared/kakao.ts';
+import { isBrandMatch, toPlaceRow, type KakaoDocument, type PlaceRow } from '../functions/_shared/kakao.ts';
 import { BadRequest, CELL_TTL_MS, handleNearby, type NearbyPlace, type PlaceStore } from '../functions/_shared/nearby.ts';
 import { normalizeBrand } from '../functions/_shared/normalize.ts';
 
@@ -46,6 +46,9 @@ describe('geohash', () => {
 
 describe('isBrandMatch', () => {
   const docs = fixture.documents as KakaoDocument[];
+  it('지도에서 상위 업종을 구분할 수 있도록 카카오 분류 경로를 보존한다', () => {
+    assert.equal(toPlaceRow('다이소', docs[0])?.category, '가정,생활 > 생활용품점 > 다이소');
+  });
   it('지점은 통과, 주차장·다른 가게는 거른다', () => {
     const ok = docs.filter((d) => isBrandMatch('다이소', d)).map((d) => d.id);
     assert.deepEqual(ok, ['1001', '1002']);

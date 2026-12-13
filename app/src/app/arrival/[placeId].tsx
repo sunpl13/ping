@@ -10,6 +10,7 @@ import { getRepo } from '@/db';
 import { useRepoQuery } from '@/hooks/useRepoQuery';
 import { distanceM, formatDistance } from '@/lib/geo';
 import { bundleNearby } from '@/notify/compose';
+import { placeCategoryLabel } from '@/places/category';
 import { dataChanged } from '@/store/actions';
 import { useLocationStore } from '@/store/location';
 import { useUi } from '@/store/ui';
@@ -148,7 +149,7 @@ export default function Arrival() {
             ) : null}
           </View>
           <Text variant="caption" color={colors.sub}>
-            {[place.category, place.roadAddress].filter(Boolean).join(' · ')}
+            {[placeCategoryLabel(place.category), place.roadAddress].filter(Boolean).join(' · ')}
           </Text>
           <DashedDivider />
           {brands.length === 0 ? <Text color={colors.sub}>이 지점에서 살 것이 남아 있지 않아요</Text> : null}

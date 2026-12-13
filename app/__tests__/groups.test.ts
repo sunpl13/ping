@@ -1,5 +1,14 @@
 import type { Brand, CachedPlace } from '@/db/repo';
+import { isShoppingCategory, placeCategoryLabel } from '@/places/category';
 import { branchName, buildSpots, nearestByBrand, pinLabel } from '@/places/groups';
+
+it('쇼핑 핀은 상위 분류도 확인하고 화면에는 마지막 분류만 표시한다', () => {
+  expect(isShoppingCategory('가정,생활 > 편의점 > 가상브랜드')).toBe(true);
+  expect(isShoppingCategory('올리브영')).toBe(true);
+  expect(isShoppingCategory('의료,건강 > 약국')).toBe(false);
+  expect(isShoppingCategory(null)).toBe(false);
+  expect(placeCategoryLabel('가정,생활 > 편의점 > 가상브랜드')).toBe('가상브랜드');
+});
 
 const brand = (name: string, items: string[]): Brand => ({
   id: name.length,

@@ -5,6 +5,7 @@ import { Linking, Pressable, View } from 'react-native';
 import { getRepo } from '@/db';
 import { formatDistance } from '@/lib/geo';
 import { naverMapUrls, type Spot } from '@/places/groups';
+import { placeCategoryLabel } from '@/places/category';
 import { dataChanged } from '@/store/actions';
 import { useUi } from '@/store/ui';
 import { colors, fonts } from '@/theme';
@@ -85,7 +86,7 @@ export function PlaceSheetContent({
           accessibilityRole="button"
           style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 8 }}>
           <Text variant="caption" color={colors.sub} style={{ flex: 1 }} numberOfLines={1}>
-            {[first.category, first.roadAddress].filter(Boolean).join(' · ')}
+            {[placeCategoryLabel(first.category), first.roadAddress].filter(Boolean).join(' · ')}
           </Text>
           <Text variant="caption" color={colors.text}>
             자세히
@@ -95,7 +96,7 @@ export function PlaceSheetContent({
         <View style={{ gap: 4, marginTop: 8 }}>
           {first.category ? (
             <Text variant="caption" color={colors.sub}>
-              {first.category}
+              {placeCategoryLabel(first.category)}
             </Text>
           ) : null}
           {first.roadAddress ? (

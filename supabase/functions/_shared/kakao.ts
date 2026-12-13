@@ -63,7 +63,7 @@ export function toPlaceRow(brandNorm: string, doc: KakaoDocument): PlaceRow | nu
   return {
     brand_norm: brandNorm,
     name: doc.place_name,
-    category: doc.category_name.split('>').pop()?.trim() || null,
+    category: doc.category_name.trim() || null,
     phone: doc.phone?.trim() || null,
     road_address: doc.road_address_name?.trim() || doc.address_name?.trim() || null,
     lat,

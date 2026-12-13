@@ -9,8 +9,10 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { Repo } from '@/db/repo';
 import { PlaceSheetContent } from '@/features/map/PlaceSheetContent';
 import { useOnline } from '@/hooks/useOnline';
+import { useTabBarInset } from '@/hooks/useTabBarInset';
 import { useRepoQuery } from '@/hooks/useRepoQuery';
 import { buildSpots, type Spot } from '@/places/groups';
+import { isShoppingCategory } from '@/places/category';
 import { dataChanged } from '@/store/actions';
 import { useLocationStore } from '@/store/location';
 import { useUi } from '@/store/ui';
@@ -27,6 +29,13 @@ const SEOUL_CITY_HALL = { latitude: 37.5666, longitude: 126.9784 };
 const SNAP_POINTS = ['30%', '85%'];
 const PIN = require('../../../assets/images/pin.png');
 const PIN_ON = require('../../../assets/images/pin-on.png');
+const SHOPPING_PIN = require('../../../assets/images/pin-shopping.png');
+const SHOPPING_PIN_ON = require('../../../assets/images/pin-shopping-on.png');
+const SHOPPING_PIN_MUTED = require('../../../assets/images/pin-shopping-muted.png');
+const DAISO_PIN = require('../../../assets/images/pin-daiso.png');
+const DAISO_PIN_ON = require('../../../assets/images/pin-daiso-on.png');
+const PIN_TIP = { x: 0.5, y: 33 / 34 };
+const PIN_CENTER = { x: 0.5, y: 0.5 };
 
 const readMapData = (repo: Repo) => {
   const brands = repo.listBrands().filter((b) => b.allDoneAt == null && b.items.length > 0);
@@ -41,6 +50,7 @@ export default function MapScreen() {
   const mapRef = useRef<NaverMapViewRef>(null);
   const sheetRef = useRef<BottomSheet>(null);
   const insets = useSafeAreaInsets();
+  const tabInset = useTabBarInset();
   const me = useLocationStore((s) => s.me);
   const fg = useLocationStore((s) => s.foreground);
   const bg = useLocationStore((s) => s.background);
@@ -98,6 +108,14 @@ export default function MapScreen() {
         locationOverlay={{ isVisible: me != null, position: me ?? undefined, circleRadius: 0 }}>
         {spots.map((spot) => {
           const on = spot.key === selectedKey;
+          const daiso = spot.entries.length === 1 && spot.entries[0].brand.normName === '다이소';
+          const caption = daiso ? spot.entries[0].place.name.trim() || spot.label : `${spot.label} ${spot.remaining}`;
+          const shopping = !daiso && spot.entries.every(({ place }) => isShoppingCategory(place.category));
+          const hasTip = daiso || shopping;
+          let image = on ? PIN_ON : PIN;
+          if (daiso) image = on ? DAISO_PIN_ON : DAISO_PIN;
+          if (shopping) image = spot.muted ? SHOPPING_PIN_MUTED : on ? SHOPPING_PIN_ON : SHOPPING_PIN;
+          const dotSize = on ? 24 : 16;
           // 커스텀 뷰 마커는 iOS에서 뷰를 이미지로 찍는 시점이 어긋나 화면 폭 막대로 그려졌다.
           // 점 이미지 + 지도 엔진이 그리는 캡션으로 바꾼다.
           return (
@@ -105,17 +123,17 @@ export default function MapScreen() {
               key={spot.key}
               latitude={spot.lat}
               longitude={spot.lng}
-              image={on ? PIN_ON : PIN}
-              width={on ? 24 : 16}
-              height={on ? 24 : 16}
-              anchor={{ x: 0.5, y: 0.5 }}
-              alpha={spot.muted ? 0.4 : 1}
+              image={image}
+              width={hasTip ? 28 : dotSize}
+              height={hasTip ? 34 : dotSize}
+              anchor={hasTip ? PIN_TIP : PIN_CENTER}
+              alpha={spot.muted && !shopping ? 0.4 : 1}
               zIndex={on ? 10 : 1}
               isHideCollidedSymbols
               caption={{
-                text: `${spot.label} ${spot.remaining}`,
+                text: caption,
                 textSize: on ? 14 : 13,
-                color: on ? colors.lime : colors.text,
+                color: on ? colors.lime : shopping && spot.muted ? colors.sub : colors.text,
                 haloColor: colors.bg,
                 align: 'Bottom',
                 offset: 2,
@@ -154,7 +172,7 @@ export default function MapScreen() {
       </SafeAreaView>
 
       {brands.length === 0 ? (
-        <View style={[styles.empty, { bottom: 24 }]}>
+        <View style={[styles.empty, { bottom: tabInset + 24 }]}>
           <Text variant="bodyBold">사야 할 것을 적어 두면, 근처를 지날 때 알려 드릴게요</Text>
           <Button label="사야 할 것 적기" onPress={() => router.push('/register')} />
         </View>
@@ -165,7 +183,7 @@ export default function MapScreen() {
           accessibilityRole="button"
           accessibilityLabel="사야 할 것 추가"
           onPress={() => router.push('/register')}
-          style={[styles.fab, { bottom: 24 }]}>
+          style={[styles.fab, { bottom: tabInset + 24 }]}>
           <PlusIcon color={colors.onLime} size={28} strokeWidth={2.2} />
         </PressableScale>
       ) : null}
@@ -184,8 +202,8 @@ export default function MapScreen() {
         }}
         backgroundStyle={{ backgroundColor: colors.card, borderRadius: radius.card }}
         handleIndicatorStyle={{ backgroundColor: colors.line, width: 40 }}
-        bottomInset={0}
-        topInset={insets.top}>
+        topInset={insets.top}
+        bottomInset={tabInset}>
         {selected ? (
           <PlaceSheetContent
             spot={selected}

@@ -9,6 +9,7 @@ import { MemoBack } from '@/features/list/MemoBack';
 import { MemoFront } from '@/features/list/MemoFront';
 import { buildListRows, countSummary } from '@/features/list/model';
 import { useRepoQuery } from '@/hooks/useRepoQuery';
+import { useTabBarInset } from '@/hooks/useTabBarInset';
 import { deletePhoto } from '@/lib/photos';
 import { dataChanged } from '@/store/actions';
 import { useLocationStore } from '@/store/location';
@@ -29,6 +30,7 @@ const readList = (repo: Repo) => {
 
 export default function ListScreen() {
   const me = useLocationStore((s) => s.me);
+  const tabInset = useTabBarInset();
   const placesStatus = useUi((s) => s.placesStatus);
   const { brands, places } = useRepoQuery(readList);
   const [editing, setEditing] = useState(false);
@@ -136,7 +138,7 @@ export default function ListScreen() {
           style={{
             position: 'absolute',
             right: 16,
-            bottom: 24,
+            bottom: tabInset + 24,
             width: 56,
             height: 56,
             borderRadius: 18,

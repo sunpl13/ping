@@ -1,5 +1,6 @@
 import { Redirect, Tabs } from 'expo-router';
-import { View } from 'react-native';
+import { NativeTabs } from 'expo-router/native-tabs';
+import { Platform, View } from 'react-native';
 
 import { getRepo } from '@/db';
 import { useLocationTracking } from '@/hooks/useLocationTracking';
@@ -8,6 +9,7 @@ import { BellIcon, GearIcon, ListIcon, MapIcon } from '@/ui/icons';
 import { colors, fonts } from '@/theme';
 
 // 하단 탭 4개. spec.md §6-1: 탭 전환은 움직이지 않는다.
+// iOS는 시스템 탭 바를 써서 iOS 26 이상에서 리퀴드 글래스로 그린다. Android는 기존 JS 탭 바.
 export default function TabsLayout() {
   const onboarded = getRepo().getSettings().onboarded;
   if (!onboarded) return <Redirect href="/onboarding/1" />;
@@ -16,6 +18,33 @@ export default function TabsLayout() {
 
 function TabsWithTracking() {
   useLocationTracking();
+  return Platform.OS === 'ios' ? <IosTabs /> : <JsTabs />;
+}
+
+function IosTabs() {
+  return (
+    <NativeTabs tintColor={colors.lime} iconColor={{ default: colors.sub, selected: colors.lime }}>
+      <NativeTabs.Trigger name="index" contentStyle={{ backgroundColor: colors.bg }}>
+        <NativeTabs.Trigger.Icon sf={{ default: 'map', selected: 'map.fill' }} />
+        <NativeTabs.Trigger.Label>지도</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="list" contentStyle={{ backgroundColor: colors.bg }}>
+        <NativeTabs.Trigger.Icon sf="checklist" />
+        <NativeTabs.Trigger.Label>목록</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="alerts" contentStyle={{ backgroundColor: colors.bg }}>
+        <NativeTabs.Trigger.Icon sf={{ default: 'bell', selected: 'bell.fill' }} />
+        <NativeTabs.Trigger.Label>알림</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="settings" contentStyle={{ backgroundColor: colors.bg }}>
+        <NativeTabs.Trigger.Icon sf={{ default: 'gearshape', selected: 'gearshape.fill' }} />
+        <NativeTabs.Trigger.Label>설정</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+    </NativeTabs>
+  );
+}
+
+function JsTabs() {
   return (
     <View style={{ flex: 1 }}>
       <Tabs
