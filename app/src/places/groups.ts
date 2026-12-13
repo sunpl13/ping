@@ -92,7 +92,7 @@ export function naverMapUrls(place: { name: string; lat: number; lng: number }) 
   // [미확인] nmap:// 형식은 시험판에서 확인한다(spec.md §10).
   const name = encodeURIComponent(place.name);
   return {
-    app: `nmap://place?lat=${place.lat}&lng=${place.lng}&name=${name}&appname=com.sooplive.ping`,
+    app: `nmap://place?lat=${place.lat}&lng=${place.lng}&name=${name}&appname=app.pingnear.ping`,
     web: `https://map.naver.com/p/search/${name}`,
   };
 }

@@ -32,7 +32,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   backgroundColor: '#111418',
   ios: {
     icon: './assets/expo.icon',
-    bundleIdentifier: 'com.sooplive.ping',
+    bundleIdentifier: 'app.pingnear.ping',
     supportsTablet: false,
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
@@ -43,7 +43,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
   },
   android: {
-    package: 'com.sooplive.ping',
+    package: 'app.pingnear.ping',
     adaptiveIcon: {
       backgroundColor: '#111418',
       foregroundImage: './assets/images/android-icon-foreground.png',
