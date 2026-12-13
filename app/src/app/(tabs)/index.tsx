@@ -8,6 +8,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import type { Repo } from '@/db/repo';
 import { PlaceSheetContent } from '@/features/map/PlaceSheetContent';
+import { PIN_HEIGHT, pinWidth } from '@/features/map/pinSize';
 import { useOnline } from '@/hooks/useOnline';
 import { useRepoQuery } from '@/hooks/useRepoQuery';
 import { buildSpots, type Spot } from '@/places/groups';
@@ -97,16 +98,22 @@ export default function MapScreen() {
         {spots.map((spot) => {
           const on = spot.key === selectedKey;
           const text = `${spot.label} ${spot.remaining}`;
+          const width = pinWidth(spot.label, spot.remaining);
           return (
             <NaverMapMarkerOverlay
               key={`${spot.key}/${on}/${text}/${spot.muted}`}
               latitude={spot.lat}
               longitude={spot.lng}
+              width={width}
+              height={PIN_HEIGHT}
               anchor={{ x: 0.5, y: 1 }}
               alpha={spot.muted ? 0.4 : 1}
               zIndex={on ? 10 : 1}
               onTap={() => select(spot)}>
-              <View key={`${text}/${on}`} collapsable={false} style={[styles.pin, on && styles.pinOn]}>
+              <View
+                key={`${text}/${on}/${width}`}
+                collapsable={false}
+                style={[styles.pin, { width, height: PIN_HEIGHT }, on && styles.pinOn]}>
                 <Text style={[styles.pinText, { color: on ? colors.onLime : colors.text }]}>
                   {spot.label}{' '}
                   <Text style={[styles.pinCount, { color: on ? colors.onLime : colors.lime }]}>{spot.remaining}</Text>
@@ -215,15 +222,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pin: {
-    paddingHorizontal: 10,
-    height: 30,
-    borderRadius: 15,
+    borderRadius: PIN_HEIGHT / 2,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.line,
+    alignItems: 'center',
     justifyContent: 'center',
   },
-  pinOn: { backgroundColor: colors.lime, borderColor: colors.lime, transform: [{ scale: 1.1 }] },
+  // 마커는 뷰를 지정한 크기로 찍어 내므로 scale을 쓰면 잘린다. 색과 zIndex로만 강조한다.
+  pinOn: { backgroundColor: colors.lime, borderColor: colors.lime },
   pinText: { fontFamily: fonts.bold, fontSize: 13 },
   pinCount: { fontFamily: fonts.number, fontSize: 13 },
   fab: {
