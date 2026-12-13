@@ -8,14 +8,13 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import type { Repo } from '@/db/repo';
 import { PlaceSheetContent } from '@/features/map/PlaceSheetContent';
-import { PIN_HEIGHT, pinWidth } from '@/features/map/pinSize';
 import { useOnline } from '@/hooks/useOnline';
 import { useRepoQuery } from '@/hooks/useRepoQuery';
 import { buildSpots, type Spot } from '@/places/groups';
 import { dataChanged } from '@/store/actions';
 import { useLocationStore } from '@/store/location';
 import { useUi } from '@/store/ui';
-import { colors, fonts, radius } from '@/theme';
+import { colors, radius } from '@/theme';
 import { Button } from '@/ui/Button';
 import { LocateIcon, PlusIcon } from '@/ui/icons';
 import { Logo } from '@/ui/Logo';
@@ -26,6 +25,8 @@ import { Text } from '@/ui/text';
 
 const SEOUL_CITY_HALL = { latitude: 37.5666, longitude: 126.9784 };
 const SNAP_POINTS = ['30%', '85%'];
+const PIN = require('../../../assets/images/pin.png');
+const PIN_ON = require('../../../assets/images/pin-on.png');
 
 const readMapData = (repo: Repo) => {
   const brands = repo.listBrands().filter((b) => b.allDoneAt == null && b.items.length > 0);
@@ -97,29 +98,30 @@ export default function MapScreen() {
         locationOverlay={{ isVisible: me != null, position: me ?? undefined, circleRadius: 0 }}>
         {spots.map((spot) => {
           const on = spot.key === selectedKey;
-          const text = `${spot.label} ${spot.remaining}`;
-          const width = pinWidth(spot.label, spot.remaining);
+          // 커스텀 뷰 마커는 iOS에서 뷰를 이미지로 찍는 시점이 어긋나 화면 폭 막대로 그려졌다.
+          // 점 이미지 + 지도 엔진이 그리는 캡션으로 바꾼다.
           return (
             <NaverMapMarkerOverlay
-              key={`${spot.key}/${on}/${text}/${spot.muted}`}
+              key={spot.key}
               latitude={spot.lat}
               longitude={spot.lng}
-              width={width}
-              height={PIN_HEIGHT}
-              anchor={{ x: 0.5, y: 1 }}
+              image={on ? PIN_ON : PIN}
+              width={on ? 24 : 16}
+              height={on ? 24 : 16}
+              anchor={{ x: 0.5, y: 0.5 }}
               alpha={spot.muted ? 0.4 : 1}
               zIndex={on ? 10 : 1}
-              onTap={() => select(spot)}>
-              <View
-                key={`${text}/${on}/${width}`}
-                collapsable={false}
-                style={[styles.pin, { width, height: PIN_HEIGHT }, on && styles.pinOn]}>
-                <Text style={[styles.pinText, { color: on ? colors.onLime : colors.text }]}>
-                  {spot.label}{' '}
-                  <Text style={[styles.pinCount, { color: on ? colors.onLime : colors.lime }]}>{spot.remaining}</Text>
-                </Text>
-              </View>
-            </NaverMapMarkerOverlay>
+              isHideCollidedSymbols
+              caption={{
+                text: `${spot.label} ${spot.remaining}`,
+                textSize: on ? 14 : 13,
+                color: on ? colors.lime : colors.text,
+                haloColor: colors.bg,
+                align: 'Bottom',
+                offset: 2,
+              }}
+              onTap={() => select(spot)}
+            />
           );
         })}
       </NaverMapView>
@@ -221,18 +223,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pin: {
-    borderRadius: PIN_HEIGHT / 2,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.line,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  // 마커는 뷰를 지정한 크기로 찍어 내므로 scale을 쓰면 잘린다. 색과 zIndex로만 강조한다.
-  pinOn: { backgroundColor: colors.lime, borderColor: colors.lime },
-  pinText: { fontFamily: fonts.bold, fontSize: 13 },
-  pinCount: { fontFamily: fonts.number, fontSize: 13 },
   fab: {
     position: 'absolute',
     right: 16,
