@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Image, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
 import Animated, { FadeOut, LinearTransition, SlideOutRight, useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -115,7 +116,11 @@ export default function BrandEdit() {
                 overflow: 'hidden',
               }}>
               {item.photoUri ? (
-                <Image source={{ uri: item.photoUri }} style={{ width: 40, height: 40, borderRadius: 8 }} />
+                <Image
+                  source={{ uri: item.photoUri }}
+                  contentFit="cover"
+                  style={{ width: 40, height: 40, borderRadius: 8 }}
+                />
               ) : (
                 <CameraIcon size={20} color={colors.sub} />
               )}

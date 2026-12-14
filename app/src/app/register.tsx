@@ -1,9 +1,9 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActionSheetIOS,
   Alert,
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -234,7 +234,7 @@ export default function Register() {
                       overflow: 'hidden',
                     }}>
                     {row.photoUri ? (
-                      <Image source={{ uri: row.photoUri }} style={{ width: 44, height: 44 }} />
+                      <Image source={{ uri: row.photoUri }} contentFit="cover" style={{ width: 44, height: 44 }} />
                     ) : (
                       <CameraIcon size={20} color={colors.sub} />
                     )}
