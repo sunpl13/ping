@@ -8,7 +8,10 @@ import { dataChanged } from '@/store/actions';
 import { useUi } from '@/store/ui';
 
 // 앱이 켜져 있으면 내 위치를 5초마다 갱신한다(spec.md §5-4).
+// timeInterval은 Android에서만 듣는다. iOS는 MIN_MOVE_M(CLLocationManager.distanceFilter)로만 걸러진다.
 const INTERVAL_MS = 5000;
+// 이만큼 움직였을 때만 콜백이 온다. 첫 위치는 거리와 상관없이 온다(OS 동작).
+const MIN_MOVE_M = 10;
 
 /** 위치 권한을 다시 읽어 저장소에 넣는다. 앞쪽(foreground) 허용 여부를 돌려준다. */
 export async function readPerms() {
@@ -38,7 +41,7 @@ export function useLocationTracking() {
       try {
         if (!(await readPerms()) || cancelled || sub) return;
         sub = await Location.watchPositionAsync(
-          { accuracy: Location.Accuracy.Balanced, timeInterval: INTERVAL_MS, distanceInterval: 0 },
+          { accuracy: Location.Accuracy.Balanced, timeInterval: INTERVAL_MS, distanceInterval: MIN_MOVE_M },
           (pos) => {
             useLocationStore.getState().setMe({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
             if (!synced) {
