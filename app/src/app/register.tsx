@@ -26,7 +26,7 @@ import { SUGGESTED_BRANDS, suggestBrands } from '@/lib/brandSuggest';
 import { deletePhoto, pickPhoto } from '@/lib/photos';
 import { dataChanged } from '@/store/actions';
 import { useUi } from '@/store/ui';
-import { colors, duration, fonts, radius } from '@/theme';
+import { colors, duration, inputText, radius } from '@/theme';
 import { AdBanner } from '@/ui/ads';
 import { Button } from '@/ui/Button';
 import { Chip } from '@/ui/Chip';
@@ -276,7 +276,7 @@ export default function Register() {
   );
 }
 
-const inputStyle = { flex: 1, color: colors.text, fontFamily: fonts.regular, fontSize: 16, height: '100%' as const };
+const inputStyle = { ...inputText, flex: 1, height: '100%' as const };
 
 function Field({ children, focused, height = 52 }: { children: React.ReactNode; focused: boolean; height?: number }) {
   return (

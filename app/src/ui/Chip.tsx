@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { colors, duration, fonts } from '@/theme';
+import { colors, duration, fonts, noFontPadding } from '@/theme';
 
 import { EASE } from './motion';
 import { PressableScale } from './PressableScale';
@@ -30,7 +30,7 @@ export function Chip({ label, selected, onPress }: { label: string; selected: bo
           { height: 36, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center', borderWidth: 1 },
           bg,
         ]}>
-        <Animated.Text style={[{ fontFamily: fonts.medium, fontSize: 14 }, fg]}>{label}</Animated.Text>
+        <Animated.Text style={[{ fontFamily: fonts.medium, fontSize: 14, ...noFontPadding }, fg]}>{label}</Animated.Text>
       </Animated.View>
     </PressableScale>
   );
