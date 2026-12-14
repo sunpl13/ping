@@ -54,8 +54,8 @@ export const CloseIcon = (p: Props) => (
 );
 export const LocateIcon = (p: Props) => (
   <Svg {...base(p)}>
-    <Circle cx={12} cy={12} r={4} />
-    <Path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+    <Circle cx={12} cy={12} r={6.5} />
+    <Path d="M12 3v2.5M21 12h-2.5M12 21v-2.5M3 12h2.5" />
   </Svg>
 );
 export const CameraIcon = (p: Props) => (
