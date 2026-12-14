@@ -1,6 +1,6 @@
 # Ping — 작업 인수인계 (다른 머신에서 이어 하기)
 
-> 갱신일 2026-12-14 · 브랜치 `sunpl13/docs-next-steps-ping` · 현재 단계: 시험판(preview) 빌드를 iPhone에 설치함, 현장 실측 대기
+> 갱신일 2026-12-14 · 브랜치 `sunpl13/docs-next-steps-ping`(HEAD `0ec593e`, 푸시 전) · 현재 단계: Android 시험판을 Galaxy에서 확인 중, 현장 실측 대기
 
 이 문서 하나만 읽으면 다른 머신에서 이어 할 수 있게 적었다. 계획은 [roadmap.md](roadmap.md), 실측 기록은 [trial-results.md](trial-results.md)에 있다.
 
@@ -8,13 +8,13 @@
 
 | 영역 | 상태 |
 |---|---|
-| 앱 코드 (`app/`) | 시험판 단계 1~6 완료. 앱 테스트 72개, 서버 테스트 30개 통과(마지막 확인 2026-12-12) |
+| 앱 코드 (`app/`) | 시험판 단계 1~6 완료, 이후 Android 수정·리팩토링(§3-1). 앱 테스트 82개 통과(2026-12-14), 서버 테스트 30개(2026-12-12) |
 | 장소 서버 (`supabase/`) | 서울 리전 Supabase에 배포. `nearby-places`, `brand-request` Edge Function. 카카오 카테고리는 전체 경로로 저장 |
 | 번들 ID | `app.pingnear.ping` (iOS·Android 같음). 회사 앱이 아니므로 `com.sooplive.*`는 쓰지 않는다 |
 | EAS 계정 | `overall`은 회사 조직이 아니라 개인 Expo 계정의 사용자 이름이다. 그대로 쓰기로 함(2026-12-14) |
 | 앱 이름·아이콘 | "Ping", B안 라임 책갈피. iOS는 `app/assets/expo.icon`, Android는 adaptive icon |
 | iOS 시험판 빌드 | [3ebd661c](https://expo.dev/accounts/overall/projects/ping/builds/3ebd661c-a454-4ebf-8843-e7780d662447) `FINISHED`, 테스트 iPhone에 설치. 실행 확인 전 |
-| Android 시험판 빌드 | [44a69abe](https://expo.dev/accounts/overall/projects/ping/builds/44a69abe-a935-41f8-88a5-e344e1a3e6d4) `FINISHED`(커밋 `cbff109`, 새 현위치 아이콘·처리방침 포함). Firebase App Distribution에 0.1.0 (1)로 올림, 테스터 초대 전 |
+| Android 시험판 빌드 | Firebase에 올린 [44a69abe](https://expo.dev/accounts/overall/projects/ping/builds/44a69abe-a935-41f8-88a5-e344e1a3e6d4)(0.1.0 (1))는 **켜자마자 죽는다**(§3-1 R8). 교체 필요. 지금 Galaxy(SM-S918N)에는 [57a968a3](https://expo.dev/accounts/overall/projects/ping/builds/57a968a3-62ce-469c-812e-173614da45b1)(`459c9db`, 리팩토링 전)을 새로 설치해 확인 중. [4445f571](https://expo.dev/accounts/overall/projects/ping/builds/4445f571-0d61-44cb-8446-249c0415a55b)(`58b295f`, 리팩토링 포함)은 빌드 중. 탭 이름 수정(`0ec593e`)은 어느 빌드에도 없다 |
 | Firebase | 프로젝트 `ping-250f4`(개인 Google 계정, Spark 무료). App Distribution만 씀, SDK·애널리틱스 없음. 이 Mac의 Firebase CLI는 다른 계정이라 콘솔에서 올림 |
 | 네이버 콘솔 | Maps Application의 iOS Bundle ID·Android 패키지를 `app.pingnear.ping`으로 바꿈 |
 | 카카오 | `Ping` 앱, REST 키는 Supabase 비밀값 `KAKAO_REST_KEY`에만 있다 |
@@ -38,7 +38,9 @@
 | 시험판 빌드 | `cd app && npx eas-cli build --profile preview --platform all` (iOS 자격증명이 필요하면 대화형으로) |
 | 개발 빌드 | `--profile development` |
 | iPhone에 설치 | `xcrun devicectl list devices` → `xcrun devicectl device install app --device <UDID> <앱 경로>` (폰 잠금 해제 필요) |
-| 회사 네트워크에서 EAS CLI | 인증서 오류가 나면 `NODE_OPTIONS=--use-system-ca`를 앞에 붙인다 |
+| 회사 네트워크에서 EAS CLI | 인증서 오류가 나면 `NODE_OPTIONS=--use-system-ca`를 앞에 붙인다. 로컬 Gradle 릴리스 빌드는 같은 이유(PKIX)로 실패해서 EAS로 빌드한다 |
+| Android 처음부터 다시 | `adb uninstall app.pingnear.ping && adb install <apk>`: 권한·온보딩·데이터가 모두 지워진다 |
+| Android 죽음 원인 | `adb logcat -b crash -d` |
 | EAS 로그 보기 | 내려받은 로그는 brotli 압축이다: `brotli -dc <파일>` |
 
 ## 3. 이번 세션에서 한 일 (2026-12-12 ~ 12-14)
@@ -65,10 +67,38 @@ Codex(별도 Orca 세션)가 맡은 것: 핀 디자인, 앱 아이콘, 카카오
 - 새 번들 ID로 iOS를 빌드할 때는 비대화형 모드가 자격증명을 못 찾는다. 대화형으로 한 번 돌린다
 - Metro는 백그라운드 2시간 한도에 걸려 꺼질 수 있다
 
+## 3-1. 이어서 한 일 (2026-12-14 오후)
+
+이슈마다 Orca 하위 워크트리에서 고치고 이 브랜치에 머지했다(워크트리는 머지 후 지움).
+
+| 커밋 | 내용 |
+|---|---|
+| `4462970` | **Android 릴리스가 켜자마자 죽음**: AdMob SDK가 끌어오는 옛 WorkManager 2.7/Room 2.2가 DB 클래스를 리플렉션으로 만드는데, R8 전체 모드가 기본 생성자를 지웠다. `extraProguardRules`로 `RoomDatabase` 하위 클래스 생성자를 남김 |
+| `fc6ca3e` | 스플래시: Expo 기본 그림 → 라임 책갈피(`imageWidth` 200). JS에서 같은 그림을 이어 받아 고리 두 개가 퍼지고 사라짐(`ui/AnimatedSplash.tsx`, 동작 줄이기면 페이드만). 온보딩 4단계가 비어 보이던 문제(`flex: 1`로 높이 0) |
+| `9567fba` | "항상 허용" 안내: 온보딩 2단계에서 "앱 사용 중"만 받으면 설정 안내 화면을 한 장 더 보여 주고, 설정에서 돌아오면 권한을 다시 읽어 자동으로 넘어감. 홈 안내 띠는 "거부"와 "앱 사용 중만"을 나눔(`lib/locationPerm.ts`) |
+| `e008261` | 사야 할 것 추가 화면의 배너를 저장 버튼 아래 → "어디서/무엇을" 두 섹션 사이로 옮김(잘못 누르기 방지) |
+| `459c9db`, `0ec593e` | Android 글자가 입력창·칩·탭 이름에서 아래로 밀려 잘림: `includeFontPadding: false`(`theme.ts`의 `noFontPadding`, `inputText`) |
+| `1aa0259` | 리팩토링 H1: 지도 핀 목록이 내 위치에 의존하지 않게 함(위치 갱신마다 핀 전체가 다시 그려지던 문제). 거리는 시트에서 계산 |
+| `fec04d7`, `756e84b` | 리팩토링 H2: 앞 화면 위치 갱신을 10m 이동마다로(`distanceInterval`). `timeInterval`은 Android 전용이라 iOS에서는 5초가 지켜지지 않았다. spec §5-4 문구도 바꿈 |
+| `3ccb1fe` | 리팩토링 M2: 포커스가 없는 탭은 데이터가 바뀌어도 다시 읽지 않고, 돌아올 때 읽음(`lib/repoQuery.ts`) |
+| `856dc01` | 리팩토링 M3: 품목 사진을 `expo-image`로 표시 |
+| `58b295f` | `Register`(236줄)를 `features/register/`의 `BrandPicker`·`ItemRows`·`Field`로 나눔. 원칙: 컴포넌트 하나는 200줄 아래 |
+
+리팩토링 검토(vercel-react-native-skills 기준)에서 남긴 낮음 항목: 목록 탭 정렬이 걸을 때 흔들림(M1, H2로 줄었는지 기기 확인), 눌림 애니메이션을 제스처 핸들러로(L4), 시간 범위 선택기 측정 방식(L5), 글꼴을 빌드 때 포함(L7), iOS `borderCurve`(L8). 기기에서 문제가 보일 때만 고친다.
+
+### 알아 둘 함정 (Android)
+
+- 릴리스 빌드는 R8 전체 모드다(SDK 58 템플릿). 리플렉션을 쓰는 옛 라이브러리가 들어오면 `extraProguardRules`가 필요할 수 있다
+- Noto Sans KR은 Android 글꼴 여백이 커서(줄 높이가 글자 크기의 약 2.9배) `lineHeight` 없이 높이가 고정된 칸에 넣으면 잘린다. `noFontPadding`을 쓴다
+- Android 11+는 "항상 허용"을 창으로 묻지 않고 앱 설정 화면을 연다. iOS도 처음 창에는 "앱 사용 중"까지만 있다
+- 컴포넌트 길이 재기: 파일 길이가 아니라 함수 단위로 잰다(온보딩 파일은 246줄이지만 단계별 컴포넌트는 짧다)
+
 ## 4. 다음 할 일
 
 1. **iPhone에서 시험판 확인**: 아이콘이 라임 책갈피인지, 지도와 다이소 핀이 뜨는지(새 번들 ID로 네이버 인증 통과), 위치 권한 "항상"
-2. **Android 시험판 설치**: 빌드 링크의 QR 또는 USB
+2. **Android 확인**: 스플래시, 온보딩 2단계 "항상 허용" 안내, 4단계, 입력창·칩 글자, 등록 화면 광고 위치. 그다음 리팩토링·탭 이름 수정이 들어간 빌드로 지도 핀·거리·사진 확인
+   - Firebase의 죽는 빌드(0.1.0 (1))를 고친 빌드로 바꾼다. 같은 버전 번호라 올리기 전에 옛 릴리스를 지울지 정한다
+   - 지도 메인 화면 광고 위치를 정한다(검토 중)
 3. **현장 실측**: 동네 다이소 2~3곳, 100m 10번 중 9번 목표. 비행기 모드 측정 포함([trial-results.md §1-1](trial-results.md#1-1-오프라인비행기-모드-알림))
 4. **네이버 Client Secret 재발급**: 콘솔 확인 중 도구 출력에 드러났다. 앱은 Client ID만 쓴다
 5. **법령 검색 다시 시도**: k-skill `korean-law-search` 프록시가 법제처를 못 불러와 실패했다(2026-12-14). 되면 [privacy-policy.md §3](privacy-policy.md#3-법률-검토-때-물어볼-것)의 질문에 조문 근거를 붙인다
