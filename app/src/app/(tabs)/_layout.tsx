@@ -6,7 +6,7 @@ import { getRepo } from '@/db';
 import { useLocationTracking } from '@/hooks/useLocationTracking';
 
 import { BellIcon, GearIcon, ListIcon, MapIcon } from '@/ui/icons';
-import { colors, fonts } from '@/theme';
+import { colors, fonts, noFontPadding } from '@/theme';
 
 // 하단 탭 4개. spec.md §6-1: 탭 전환은 움직이지 않는다.
 // iOS는 시스템 탭 바를 써서 iOS 26 이상에서 리퀴드 글래스로 그린다. Android는 기존 JS 탭 바.
@@ -55,7 +55,7 @@ function JsTabs() {
           tabBarActiveTintColor: colors.lime,
           tabBarInactiveTintColor: colors.dim,
           tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.line },
-          tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 11 },
+          tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 11, ...noFontPadding },
           sceneStyle: { backgroundColor: colors.bg },
         }}>
         <Tabs.Screen
