@@ -117,7 +117,7 @@ export default function Register() {
             addRow={addRow}
           />
         </ScrollView>
-        <View style={{ paddingHorizontal: 20, paddingTop: 12, gap: 12 }}>
+        <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 16, gap: 12 }}>
           <Button label="저장" onPress={save} disabled={!ready} />
         </View>
       </KeyboardAvoidingView>
