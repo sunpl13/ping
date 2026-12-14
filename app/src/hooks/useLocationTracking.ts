@@ -7,7 +7,7 @@ import { useLocationStore } from '@/store/location';
 import { dataChanged } from '@/store/actions';
 import { useUi } from '@/store/ui';
 
-// 앱이 켜져 있으면 내 위치를 5초마다 갱신한다(spec.md §5-4).
+// 앱이 켜져 있으면 10m 이상 움직일 때마다 내 위치를 갱신한다(spec.md §5-4).
 // timeInterval은 Android에서만 듣는다. iOS는 MIN_MOVE_M(CLLocationManager.distanceFilter)로만 걸러진다.
 const INTERVAL_MS = 5000;
 // 이만큼 움직였을 때만 콜백이 온다. 첫 위치는 거리와 상관없이 온다(OS 동작).
