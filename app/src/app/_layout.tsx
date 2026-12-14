@@ -12,6 +12,7 @@ import { initAds } from '@/ads/init';
 import { getRepo } from '@/db';
 import { arrivalPlaceIdFrom, configureNotifications } from '@/notify';
 import { colors } from '@/theme';
+import { AnimatedSplash } from '@/ui/AnimatedSplash';
 import { ToastHost } from '@/ui/Toast';
 
 SplashScreen.preventAutoHideAsync();
@@ -51,10 +52,6 @@ export default function RootLayout() {
     initAds();
   }, []);
 
-  useEffect(() => {
-    if (ready) SplashScreen.hideAsync();
-  }, [ready]);
-
   if (!ready) return null;
 
   return (
@@ -75,6 +72,8 @@ export default function RootLayout() {
         <Stack.Screen name="debug" options={{ headerShown: true, title: '지오펜스 확인' }} />
       </Stack>
       <ToastHost />
+      {/* 네이티브 스플래시는 AnimatedSplash가 같은 그림을 그린 뒤에 내린다 */}
+      <AnimatedSplash />
     </GestureHandlerRootView>
   );
 }

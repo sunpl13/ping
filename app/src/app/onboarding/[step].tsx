@@ -182,7 +182,7 @@ function Ready() {
   };
   return (
     <Body footer={<Button label="시작하기" onPress={start} />}>
-      <View style={{ flex: 1, gap: 16, paddingTop: 80 }}>
+      <View style={{ gap: 16, paddingTop: 80 }}>
         <Logo size={40} />
         <Text variant="title">준비 완료!</Text>
         <Text color={colors.sub}>{'이제 사야 할 것을 적어 두면,\n근처를 지날 때 알려 드릴게요.'}</Text>
