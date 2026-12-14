@@ -18,7 +18,6 @@ export interface Spot {
   remaining: number;
   /** 모든 지점을 그만 알리기 했으면 흐리게 */
   muted: boolean;
-  distanceM: number | null;
 }
 
 export function pinLabel(brandNames: string[]): string {
@@ -30,7 +29,6 @@ export function buildSpots(
   places: CachedPlace[],
   activeBrands: Brand[],
   mutedIds: Set<string>,
-  me: LatLng | null,
 ): Spot[] {
   const byNorm = new Map(activeBrands.map((b) => [b.normName, b]));
   const spots: { lat: number; lng: number; entries: SpotEntry[] }[] = [];
@@ -58,7 +56,6 @@ export function buildSpots(
       label: pinLabel(names),
       remaining: s.entries.reduce((n, e) => n + e.brand.items.filter((i) => i.checkedAt == null).length, 0),
       muted: s.entries.every((e) => mutedIds.has(e.place.id)),
-      distanceM: me ? distanceM(me, { latitude: s.lat, longitude: s.lng }) : null,
     };
   });
 }
