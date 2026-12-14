@@ -93,7 +93,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-build-properties',
       // 네이버 지도 Android SDK(com.naver.maps:map-sdk)는 Maven Central에 없고 네이버 저장소에만 있다.
-      { android: { extraMavenRepos: ['https://repository.map.naver.com/archive/maven'] } },
+      {
+        android: {
+          extraMavenRepos: ['https://repository.map.naver.com/archive/maven'],
+          // AdMob SDK가 끌어오는 옛 WorkManager(2.7)/Room(2.2)은 DB 구현 클래스를 기본 생성자로 만든다.
+          // 릴리스 R8(전체 모드)이 그 생성자를 지워 앱이 켜지자마자 죽었다("Failed to create an instance of WorkDatabase").
+          extraProguardRules: '-keep class * extends androidx.room.RoomDatabase { <init>(); }',
+        },
+      },
     ],
     [
       'react-native-google-mobile-ads',
