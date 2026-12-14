@@ -12,7 +12,14 @@
       "env": { "EXPO_PUBLIC_TRIAL": "1" }
     },
     "production": {
-      "environment": "production"
+      "environment": "production",
+      "autoIncrement": true,
+      "android": { "buildType": "app-bundle" }
+    }
+  },
+  "submit": {
+    "production": {
+      "android": { "track": "internal", "releaseStatus": "draft" }
     }
   }
 }
