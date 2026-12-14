@@ -1,0 +1,8 @@
+# supabase init 이 만드는 설정 중 이 프로젝트가 바꾸는 것만 적는다.
+project_id = "ping"
+
+[functions.nearby-places]
+verify_jwt = true
+
+[functions.brand-request]
+verify_jwt = true

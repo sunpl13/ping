@@ -1,0 +1,137 @@
+import { RECENT_BRANDS_MAX } from '@/db/repo';
+
+import { memoryRepo } from './helpers/memoryDb';
+
+const T = 1_765_000_000_000;
+
+describe('repo: 브랜드·품목', () => {
+  it('같은 브랜드를 다시 적으면 품목이 합쳐진다', () => {
+    const repo = memoryRepo();
+    const a = repo.addBrandWithItems('다이소', [{ name: '건전지 AA' }], T);
+    const b = repo.addBrandWithItems(' 다 이소 ', [{ name: '수세미' }, { name: ' ' }], T + 1);
+    expect(b).toEqual({ brandId: a.brandId, merged: true });
+    const list = repo.listBrands();
+    expect(list).toHaveLength(1);
+    expect(list[0].name).toBe('다이소');
+    expect(list[0].items.map((i) => i.name)).toEqual(['건전지 AA', '수세미']);
+  });
+
+  it('빈 브랜드·빈 품목은 저장하지 않는다', () => {
+    const repo = memoryRepo();
+    expect(() => repo.addBrandWithItems(' ', [{ name: 'x' }], T)).toThrow('brand_required');
+    expect(() => repo.addBrandWithItems('다이소', [{ name: ' ' }], T)).toThrow('item_required');
+    expect(repo.listBrands()).toHaveLength(0);
+  });
+
+  it('모두 체크하면 다 산 브랜드가 되고 활성 목록에서 빠진다, 품목을 더하면 다시 활성', () => {
+    const repo = memoryRepo();
+    const { brandId } = repo.addBrandWithItems('다이소', [{ name: 'a' }, { name: 'b' }], T);
+    const [i1, i2] = repo.getBrand(brandId)!.items;
+    expect(repo.setItemChecked(i1.id, true, T)).toEqual({ brandId, brandDone: false });
+    expect(repo.activeBrands()[0].items.map((i) => i.name)).toEqual(['b']);
+    expect(repo.setItemChecked(i2.id, true, T)).toEqual({ brandId, brandDone: true });
+    expect(repo.activeBrands()).toHaveLength(0);
+    expect(repo.getBrand(brandId)!.allDoneAt).toBe(T);
+    repo.setItemChecked(i2.id, false, T);
+    expect(repo.getBrand(brandId)!.allDoneAt).toBeNull();
+    repo.checkAllItems(brandId, T);
+    repo.addBrandWithItems('다이소', [{ name: 'c' }], T + 5);
+    expect(repo.getBrand(brandId)!.allDoneAt).toBeNull();
+    expect(repo.activeBrands()[0].items.map((i) => i.name)).toEqual(['c']);
+  });
+
+  it('마지막 품목을 지우면 브랜드도 지운다', () => {
+    const repo = memoryRepo();
+    const { brandId } = repo.addBrandWithItems('다이소', [{ name: 'a' }], T);
+    repo.removeItem(repo.getBrand(brandId)!.items[0].id, T);
+    expect(repo.listBrands()).toHaveLength(0);
+  });
+
+  it('여러 브랜드 삭제', () => {
+    const repo = memoryRepo();
+    const a = repo.addBrandWithItems('다이소', [{ name: 'a' }], T);
+    const b = repo.addBrandWithItems('올리브영', [{ name: 'b' }], T + 1);
+    repo.addBrandWithItems('이마트', [{ name: 'c' }], T + 2);
+    repo.deleteBrands([a.brandId, b.brandId]);
+    expect(repo.listBrands().map((x) => x.name)).toEqual(['이마트']);
+  });
+
+  it(`최근 입력은 ${RECENT_BRANDS_MAX}개, 최신이 맨 앞`, () => {
+    const repo = memoryRepo();
+    for (let i = 0; i < 17; i++) repo.addBrandWithItems(`브랜드${i}`, [{ name: 'x' }], T + i);
+    repo.addBrandWithItems('브랜드3', [{ name: 'y' }], T + 100);
+    const recent = repo.recentBrands();
+    expect(recent).toHaveLength(RECENT_BRANDS_MAX);
+    expect(recent[0]).toBe('브랜드3');
+    expect(recent).not.toContain('브랜드0');
+    expect(recent).not.toContain('브랜드1');
+  });
+});
+
+describe('repo: 지점 캐시', () => {
+  const place = (id: string, brandNorm: string) => ({
+    id,
+    brandNorm,
+    name: `${brandNorm} 가상점`,
+    category: null,
+    phone: null,
+    roadAddress: null,
+    lat: 37.5,
+    lng: 127,
+  });
+  it('같은 지점이 두 브랜드로 와도 서로 덮어쓰지 않는다', () => {
+    const repo = memoryRepo();
+    repo.replacePlaces(['다이소', '약국'], [place('k1', '다이소'), place('k1', '약국')], T);
+    expect(repo.placesForBrands(['다이소'])).toHaveLength(1);
+    expect(repo.placesForBrands(['약국'])).toHaveLength(1);
+    repo.replacePlaces(['다이소'], [], T);
+    expect(repo.placesForBrands(['약국'])).toHaveLength(1);
+    expect(repo.placesForBrands(['다이소'])).toHaveLength(0);
+  });
+  it('설정의 끝 시각은 24:00까지', () => {
+    const repo = memoryRepo();
+    repo.setSetting('windowEndMin', 1440);
+    expect(repo.getSettings().windowEndMin).toBe(1440);
+  });
+});
+
+describe('repo: 설정·알림·데이터 지우기', () => {
+  it('설정 기본값과 저장', () => {
+    const repo = memoryRepo();
+    expect(repo.getSettings()).toEqual({
+      radiusM: 100,
+      cooldown: 'day',
+      windowStartMin: 480,
+      windowEndMin: 1320,
+      onboarded: false,
+    });
+    repo.setSetting('radiusM', 300);
+    repo.setSetting('cooldown', 'hour');
+    repo.setSetting('onboarded', true);
+    expect(repo.getSettings()).toMatchObject({ radiusM: 300, cooldown: 'hour', onboarded: true });
+  });
+
+  it('알림 내역은 30일만 보이고 오래된 것은 지운다', () => {
+    const repo = memoryRepo();
+    const day = 24 * 60 * 60 * 1000;
+    const e = { placeId: 'p', placeName: '다이소 가상점', brandNorms: ['다이소'], brands: '다이소', itemsSummary: 'a' };
+    repo.recordAlert(e, T - 31 * day);
+    repo.recordAlert(e, T - 1 * day);
+    expect(repo.listAlerts(T)).toHaveLength(1);
+    expect(repo.lastAlerts().get('다이소')).toBe(T - day);
+    repo.purgeOldAlerts(T);
+    expect(repo.listAlerts(T + 100 * day)).toHaveLength(0);
+  });
+
+  it('내 데이터 지우기는 설정을 남긴다', () => {
+    const repo = memoryRepo();
+    repo.addBrandWithItems('다이소', [{ name: 'a' }], T);
+    repo.mutePlace('p1', '다이소 가상점', T);
+    repo.setSetting('onboarded', true);
+    repo.wipeUserData();
+    expect(repo.listBrands()).toHaveLength(0);
+    expect(repo.mutedPlaces()).toHaveLength(0);
+    expect(repo.recentBrands()).toHaveLength(0);
+    expect(repo.getSettings().onboarded).toBe(true);
+  });
+});

@@ -1,0 +1,10 @@
+{
+  "_note": "가상 데이터. 카카오 응답 형식만 흉내 냄(실제 매장 아님).",
+  "documents": [
+    {"id":"1001","place_name":"다이소 가상역점","category_name":"가정,생활 > 생활용품점 > 다이소","category_group_code":"","phone":"02-000-0001","road_address_name":"서울 가상구 가상로 1","address_name":"서울 가상구 가상동 1","x":"127.0001","y":"37.5001"},
+    {"id":"1002","place_name":"다이소 가상2호점","category_name":"가정,생활 > 생활용품점 > 다이소","category_group_code":"","phone":"","road_address_name":"","address_name":"서울 가상구 가상동 2","x":"127.0050","y":"37.5050"},
+    {"id":"1003","place_name":"다이소 가상역점 주차장","category_name":"교통,수송 > 주차장","category_group_code":"PK6","phone":"","road_address_name":"서울 가상구 가상로 1","address_name":"","x":"127.0002","y":"37.5002"},
+    {"id":"1004","place_name":"가상문구 (다이소 옆)","category_name":"가정,생활 > 문구,사무용품","category_group_code":"","phone":"","road_address_name":"","address_name":"","x":"127.0003","y":"37.5003"}
+  ],
+  "meta": {"is_end": true, "pageable_count": 4, "total_count": 4}
+}

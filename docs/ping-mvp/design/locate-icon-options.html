@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ping · 현위치로 이동 아이콘 시안</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #111418; color: #F2F4F6; font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; }
+  main { max-width: 1120px; margin: auto; padding: 54px 40px; }
+  h1 { font-size: clamp(25px, 5vw, 36px); line-height: 1.24; letter-spacing: -.045em; margin: 0 0 9px; }
+  header p { color: #A3ABB5; margin: 0; }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 30px; }
+  article { border: 1px solid #2C333C; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; }
+  .samples { display: flex; align-items: flex-end; justify-content: space-evenly; gap: 8px; background: #181C21; border-radius: 12px; padding: 16px 6px 12px; }
+  figure { margin: 0; display: grid; justify-items: center; gap: 8px; }
+  .button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; border: 1px solid #2C333C; background: #1E232A; }
+  .zoom { display: grid; place-items: center; width: 60px; height: 44px; align-content: center; }
+  figcaption { font-size: 12px; color: #A3ABB5; white-space: nowrap; }
+  h2 { margin: 17px 0 5px; font-size: 17px; letter-spacing: -.025em; }
+  h2 span { color: #C8F25A; margin-right: 7px; }
+  article p { margin: 0; color: #A3ABB5; word-break: keep-all; }
+  @media (max-width: 840px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 470px) { main { padding: 28px 16px; } .grid { gap: 9px; } article { padding: 9px; } .samples { gap: 3px; padding-inline: 3px; } }
+  @media (max-width: 345px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>현위치로 이동</h1>
+    <p>Ping 지도 · 원형 조준점 시안 3개와 현재 아이콘 비교</p>
+  </header>
+  <div class="grid">
+    <article>
+      <div class="samples">
+        <figure><div class="button"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8" />
+<path d="M12 4v2.5M20 12h-2.5M12 20v-2.5M4 12h2.5M12 12h.01" /></svg></div><figcaption>24px · 실제 크기</figcaption></figure>
+        <figure><div class="zoom"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8" />
+<path d="M12 4v2.5M20 12h-2.5M12 20v-2.5M4 12h2.5M12 12h.01" /></svg></div><figcaption>48px · 확대</figcaption></figure>
+      </div>
+      <h2><span>A</span>안쪽 눈금</h2>
+      <p>큰 원에 안쪽으로 향하는 짧은 눈금 네 개와 중심점을 넣었습니다.</p>
+    </article>
+    <article>
+      <div class="samples">
+        <figure><div class="button"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5" />
+<path d="M12 3v2.5M21 12h-2.5M12 21v-2.5M3 12h2.5" /></svg></div><figcaption>24px · 실제 크기</figcaption></figure>
+        <figure><div class="zoom"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5" />
+<path d="M12 3v2.5M21 12h-2.5M12 21v-2.5M3 12h2.5" /></svg></div><figcaption>48px · 확대</figcaption></figure>
+      </div>
+      <h2><span>B</span>바깥 눈금</h2>
+      <p>작은 원에서 눈금 네 개가 바깥으로 뻗고, 가운데를 비웠습니다.</p>
+    </article>
+    <article>
+      <div class="samples">
+        <figure><div class="button"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4.25a8 8 0 0 1 5.75 5.75m0 4A8 8 0 0 1 14 19.75m-4 0A8 8 0 0 1 4.25 14m0-4A8 8 0 0 1 10 4.25" />
+<circle cx="12" cy="12" r="1.6" /></svg></div><figcaption>24px · 실제 크기</figcaption></figure>
+        <figure><div class="zoom"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4.25a8 8 0 0 1 5.75 5.75m0 4A8 8 0 0 1 14 19.75m-4 0A8 8 0 0 1 4.25 14m0-4A8 8 0 0 1 10 4.25" />
+<circle cx="12" cy="12" r="1.6" /></svg></div><figcaption>48px · 확대</figcaption></figure>
+      </div>
+      <h2><span>C</span>열린 원</h2>
+      <p>원을 네 방향에서 끊어 눈금 자리에 여백을 두고, 가운데에 작은 원을 넣었습니다.</p>
+    </article>
+    <article>
+      <div class="samples">
+        <figure><div class="button"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" />
+<path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></svg></div><figcaption>24px · 실제 크기</figcaption></figure>
+        <figure><div class="zoom"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" />
+<path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></svg></div><figcaption>48px · 확대</figcaption></figure>
+      </div>
+      <h2>현재 아이콘</h2>
+      <p>가운데 원과 상하좌우 눈금 네 개로 현위치를 표시합니다.</p>
+    </article>
+  </div>
+</main>
+</body>
+</html>

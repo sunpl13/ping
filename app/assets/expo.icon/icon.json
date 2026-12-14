@@ -1,0 +1,18 @@
+{
+  "fill": {
+    "solid": "extended-srgb:0.06667,0.07843,0.09412,1.00000"
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "bookmark.png",
+          "name": "Bookmark"
+        }
+      ]
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}
