@@ -31,9 +31,9 @@ export function AdBanner({ placement }: { placement: 'register' }) {
 }
 
 /**
- * 도착 화면 광고 카드(네이티브 광고). [미확인] RN 0.88에서 네이티브 광고가 도는지 → 실패하면 배너로 대신한다.
+ * 광고 카드(네이티브 광고): 도착 화면, 지도 시트 상세. [미확인] RN 0.88에서 네이티브 광고가 도는지 → 실패하면 배너로 대신한다.
  */
-export function AdNativeCard({ placement }: { placement: 'arrival' }) {
+export function AdNativeCard({ placement }: { placement: 'arrival' | 'place' }) {
   const [ad, setAd] = useState<NativeAd | null>(null);
   const [failed, setFailed] = useState(false);
   const [fallbackFailed, setFallbackFailed] = useState(false);

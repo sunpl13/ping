@@ -8,6 +8,7 @@ import { naverMapUrls, type Spot } from '@/places/groups';
 import { placeCategoryLabel } from '@/places/category';
 import { dataChanged } from '@/store/actions';
 import { useUi } from '@/store/ui';
+import { AdNativeCard } from '@/ui/ads';
 import { colors, fonts } from '@/theme';
 import { CheckRow, DashedDivider } from '@/ui/Checkbox';
 import { ChevronRightIcon, CopyIcon } from '@/ui/icons';
@@ -136,6 +137,10 @@ export function PlaceSheetContent({
               {spot.muted ? '그만 알리는 지점이에요 · 설정에서 되돌릴 수 있어요' : '이 지점은 그만 알리기'}
             </Text>
           </Pressable>
+          {/* 사용자가 직접 펼친 상세에만 둔다. 지도와 시트 버튼을 가리지 않게. */}
+          <View style={{ marginTop: 12 }}>
+            <AdNativeCard placement="place" />
+          </View>
         </View>
       )}
     </BottomSheetScrollView>
