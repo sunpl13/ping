@@ -40,7 +40,7 @@
 ## 4. 출시 전에 같이 고칠 것
 
 - 맞춤형 광고: `requestNonPersonalizedAdsOnly`를 끄고, iOS 추적 동의(ATT) 창을 띄운다. 거부하면 비맞춤형으로 돌아가게 한다.
-- 처리방침 공개 웹 주소(URL): App Store Connect와 Google Play Console에 넣어야 한다. 아직 없다.
+- 처리방침 공개 웹 주소(URL): App Store Connect와 Google Play Console에 넣어야 한다. 출시 심사 직전에 Notion 공개 페이지로 만든다(2026-12-14 결정). 본문은 5절을 그대로 쓰고 `[이메일]`·`[출시일]`을 채운다.
 - 스토어 개인정보 항목(App Store "앱 개인정보", Google Play "데이터 보안"): 본문 2·5절과 같은 내용으로 적는다. 위치(대략적인 위치를 서버로 보냄), 기기 식별자(광고), 앱 이용 정보(광고)가 해당한다.
 - 위치정보 이용약관과 서비스 이용약관 초안은 아직 없다.
 
