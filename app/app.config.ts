@@ -64,7 +64,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-router',
     'expo-dev-client',
     'expo-sqlite',
-    ['expo-splash-screen', { backgroundColor: '#111418', image: './assets/images/splash-icon.png', imageWidth: 76 }],
+    ['expo-splash-screen', { backgroundColor: '#111418', image: './assets/images/splash-icon.png', imageWidth: 200 }],
     ['@mj-studio/react-native-naver-map', { client_id: NAVER_MAP_CLIENT_ID }],
     [
       'expo-location',
