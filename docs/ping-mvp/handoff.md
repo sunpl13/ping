@@ -11,6 +11,7 @@
 | 앱 코드 (`app/`) | 시험판 단계 1~6 완료. 앱 테스트 72개, 서버 테스트 30개 통과(마지막 확인 2026-12-12) |
 | 장소 서버 (`supabase/`) | 서울 리전 Supabase에 배포. `nearby-places`, `brand-request` Edge Function. 카카오 카테고리는 전체 경로로 저장 |
 | 번들 ID | `app.pingnear.ping` (iOS·Android 같음). 회사 앱이 아니므로 `com.sooplive.*`는 쓰지 않는다 |
+| EAS 계정 | `overall`은 회사 조직이 아니라 개인 Expo 계정의 사용자 이름이다. 그대로 쓰기로 함(2026-12-14) |
 | 앱 이름·아이콘 | "Ping", B안 라임 책갈피. iOS는 `app/assets/expo.icon`, Android는 adaptive icon |
 | iOS 시험판 빌드 | [3ebd661c](https://expo.dev/accounts/overall/projects/ping/builds/3ebd661c-a454-4ebf-8843-e7780d662447) `FINISHED`, 테스트 iPhone에 설치. 실행 확인 전 |
 | Android 시험판 빌드 | [ab6bef51](https://expo.dev/accounts/overall/projects/ping/builds/ab6bef51-6eda-44f9-9854-c5ecfac20ff4) `FINISHED`. 기기 설치 전 |
