@@ -14,7 +14,8 @@
 | EAS 계정 | `overall`은 회사 조직이 아니라 개인 Expo 계정의 사용자 이름이다. 그대로 쓰기로 함(2026-12-14) |
 | 앱 이름·아이콘 | "Ping", B안 라임 책갈피. iOS는 `app/assets/expo.icon`, Android는 adaptive icon |
 | iOS 시험판 빌드 | [3ebd661c](https://expo.dev/accounts/overall/projects/ping/builds/3ebd661c-a454-4ebf-8843-e7780d662447) `FINISHED`, 테스트 iPhone에 설치. 실행 확인 전 |
-| Android 시험판 빌드 | [ab6bef51](https://expo.dev/accounts/overall/projects/ping/builds/ab6bef51-6eda-44f9-9854-c5ecfac20ff4) `FINISHED`. 기기 설치 전 |
+| Android 시험판 빌드 | [44a69abe](https://expo.dev/accounts/overall/projects/ping/builds/44a69abe-a935-41f8-88a5-e344e1a3e6d4) `FINISHED`(커밋 `cbff109`, 새 현위치 아이콘·처리방침 포함). Firebase App Distribution에 0.1.0 (1)로 올림, 테스터 초대 전 |
+| Firebase | 프로젝트 `ping-250f4`(개인 Google 계정, Spark 무료). App Distribution만 씀, SDK·애널리틱스 없음. 이 Mac의 Firebase CLI는 다른 계정이라 콘솔에서 올림 |
 | 네이버 콘솔 | Maps Application의 iOS Bundle ID·Android 패키지를 `app.pingnear.ping`으로 바꿈 |
 | 카카오 | `Ping` 앱, REST 키는 Supabase 비밀값 `KAKAO_REST_KEY`에만 있다 |
 
@@ -37,6 +38,7 @@
 | 시험판 빌드 | `cd app && npx eas-cli build --profile preview --platform all` (iOS 자격증명이 필요하면 대화형으로) |
 | 개발 빌드 | `--profile development` |
 | iPhone에 설치 | `xcrun devicectl list devices` → `xcrun devicectl device install app --device <UDID> <앱 경로>` (폰 잠금 해제 필요) |
+| 회사 네트워크에서 EAS CLI | 인증서 오류가 나면 `NODE_OPTIONS=--use-system-ca`를 앞에 붙인다 |
 | EAS 로그 보기 | 내려받은 로그는 brotli 압축이다: `brotli -dc <파일>` |
 
 ## 3. 이번 세션에서 한 일 (2026-12-12 ~ 12-14)
