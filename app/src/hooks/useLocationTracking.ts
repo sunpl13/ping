@@ -10,7 +10,8 @@ import { useUi } from '@/store/ui';
 // 앱이 켜져 있으면 내 위치를 5초마다 갱신한다(spec.md §5-4).
 const INTERVAL_MS = 5000;
 
-async function readPerms() {
+/** 위치 권한을 다시 읽어 저장소에 넣는다. 앞쪽(foreground) 허용 여부를 돌려준다. */
+export async function readPerms() {
   const [fg, bg] = await Promise.all([
     Location.getForegroundPermissionsAsync(),
     Location.getBackgroundPermissionsAsync(),

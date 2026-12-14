@@ -1,10 +1,12 @@
 import * as Location from 'expo-location';
 import { Link, router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AppState, Linking, Platform, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getRepo } from '@/db';
+import { readPerms } from '@/hooks/useLocationTracking';
+import { locationAccess } from '@/lib/locationPerm';
 import { DEFAULT_SETTINGS } from '@/lib/settings';
 import type { TermsKind } from '@/lib/terms';
 import { requestNotificationPermission } from '@/notify';
@@ -99,27 +101,38 @@ function Terms({ onNext }: { onNext: () => void }) {
 }
 
 // spec.md §5-1-2: 위치 설명 → 시스템 허용 창. 거부해도 다음으로 간다(홈에 안내 띠).
+// "앱 사용 중"만 받으면 바로 넘기지 않고 "항상 허용" 안내를 한 번 더 보여 준다.
 function Permissions({ onNext }: { onNext: () => void }) {
   const [busy, setBusy] = useState(false);
+  const [askAlways, setAskAlways] = useState(false);
   const setPerms = useLocationStore((s) => s.setPerms);
   const ask = async () => {
     setBusy(true);
+    let whileInUse = false;
     try {
       const fg = await Location.requestForegroundPermissionsAsync();
       let bgGranted = false;
       if (fg.granted) {
+        // Android 11+는 창 대신 앱 설정 화면이 열리고, 돌아오면 끝난다.
         const bg = await Location.requestBackgroundPermissionsAsync();
         bgGranted = bg.granted;
       }
-      setPerms({ foreground: fg.granted ? 'granted' : 'denied', background: bgGranted ? 'granted' : 'denied' });
+      const perms = {
+        foreground: fg.granted ? 'granted' : 'denied',
+        background: bgGranted ? 'granted' : 'denied',
+      } as const;
+      setPerms(perms);
+      whileInUse = locationAccess(perms.foreground, perms.background) === 'whileInUse';
       await requestNotificationPermission();
     } catch {
       // 허용 창을 띄우지 못해도 다음으로 간다.
     } finally {
       setBusy(false);
-      onNext();
+      if (whileInUse) setAskAlways(true);
+      else onNext();
     }
   };
+  if (askAlways) return <AlwaysAllow onNext={onNext} />;
   return (
     <Body
       footer={
@@ -134,6 +147,47 @@ function Permissions({ onNext }: { onNext: () => void }) {
       </Text>
       <InfoRow icon={<LocateIcon color={colors.lime} />} title="위치" body="정확한 위치는 서버로 보내지 않아요." />
       <InfoRow icon={<BellIcon color={colors.lime} />} title="알림" body="매장 근처에서만, 정한 시간에만 보내요." />
+    </Body>
+  );
+}
+
+const ALWAYS_PATH = Platform.OS === 'ios' ? "위치 → '항상'" : "권한 → 위치 → '항상 허용'";
+
+// "앱 사용 중"만 있을 때: 설정에서 바꾸고 돌아오면 권한을 다시 읽어 허용됐으면 다음으로 간다.
+function AlwaysAllow({ onNext }: { onNext: () => void }) {
+  useEffect(() => {
+    let done = false;
+    const sub = AppState.addEventListener('change', async (s) => {
+      if (s !== 'active' || done) return;
+      await readPerms().catch(() => false);
+      if (!done && useLocationStore.getState().background === 'granted') {
+        done = true;
+        onNext();
+      }
+    });
+    return () => {
+      done = true;
+      sub.remove();
+    };
+  }, [onNext]);
+  return (
+    <Body
+      footer={
+        <>
+          <Button label="설정 열기" onPress={() => Linking.openSettings()} />
+          <Button label="나중에 할게요" variant="ghost" onPress={onNext} />
+        </>
+      }>
+      <Text variant="title">{'앱을 닫아도 알림을 받으려면\n항상 허용이 필요해요'}</Text>
+      <Text color={colors.sub}>
+        지금은 앱을 쓰는 동안에만 위치를 볼 수 있어요. 설정에서 <Text variant="bodyBold">{ALWAYS_PATH}</Text>을 골라
+        주세요.
+      </Text>
+      <InfoRow
+        icon={<LocateIcon color={colors.lime} />}
+        title="항상 허용"
+        body="바꾸고 돌아오면 바로 다음으로 넘어가요."
+      />
     </Body>
   );
 }
