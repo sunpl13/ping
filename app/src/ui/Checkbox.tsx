@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Pressable, View } from 'react-native';
 import Animated, {
   interpolateColor,
   useAnimatedProps,
@@ -118,7 +119,9 @@ export function CheckRow({
           />
         </View>
       </View>
-      {photoUri ? <Image source={{ uri: photoUri }} style={{ width: 36, height: 36, borderRadius: 8 }} /> : null}
+      {photoUri ? (
+        <Image source={{ uri: photoUri }} contentFit="cover" style={{ width: 36, height: 36, borderRadius: 8 }} />
+      ) : null}
     </Pressable>
   );
 }
