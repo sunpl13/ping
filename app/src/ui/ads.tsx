@@ -19,7 +19,7 @@ export function AdBanner({ placement }: { placement: 'register' }) {
   const [failed, setFailed] = useState(false);
   if (failed) return null;
   return (
-    <View testID={`ad-${placement}`} style={{ alignItems: 'center', minHeight: 50, marginBottom: 8 }}>
+    <View testID={`ad-${placement}`} style={{ alignItems: 'center', minHeight: 50 }}>
       <BannerAd
         unitId={AD_UNITS.banner}
         size={BannerAdSize.BANNER}

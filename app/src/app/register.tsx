@@ -191,6 +191,9 @@ export default function Register() {
             ) : null}
           </View>
 
+          {/* 두 입력 섹션 사이. 저장 버튼 바로 옆에 두면 잘못 누르기 쉬워서 옮겼다. */}
+          <AdBanner placement="register" />
+
           <View style={{ gap: 10 }}>
             <Text variant="bodyBold" style={{ fontSize: 14 }}>
               무엇을 살까요?
@@ -267,7 +270,6 @@ export default function Register() {
         </ScrollView>
         <View style={{ paddingHorizontal: 20, paddingTop: 12, gap: 12 }}>
           <Button label="저장" onPress={save} disabled={!ready} />
-          <AdBanner placement="register" />
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
