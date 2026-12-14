@@ -68,7 +68,8 @@ Codex(별도 Orca 세션)가 맡은 것: 핀 디자인, 앱 아이콘, 카카오
 2. **Android 시험판 설치**: 빌드 링크의 QR 또는 USB
 3. **현장 실측**: 동네 다이소 2~3곳, 100m 10번 중 9번 목표. 비행기 모드 측정 포함([trial-results.md §1-1](trial-results.md#1-1-오프라인비행기-모드-알림))
 4. **네이버 Client Secret 재발급**: 콘솔 확인 중 도구 출력에 드러났다. 앱은 Client ID만 쓴다
-5. 폰에 남은 옛 `com.sooplive.ping` 개발 앱은 지워도 된다(앱 안 데이터는 새 앱으로 넘어가지 않음)
+5. **법령 검색 다시 시도**: k-skill `korean-law-search` 프록시가 법제처를 못 불러와 실패했다(2026-12-14). 되면 [privacy-policy.md §3](privacy-policy.md#3-법률-검토-때-물어볼-것)의 질문에 조문 근거를 붙인다
+6. 폰에 남은 옛 `com.sooplive.ping` 개발 앱은 지워도 된다(앱 안 데이터는 새 앱으로 넘어가지 않음)
 
 ## 5. 출시 전에 남은 것
 
