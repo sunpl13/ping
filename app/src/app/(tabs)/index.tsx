@@ -11,6 +11,7 @@ import { PlaceSheetContent } from '@/features/map/PlaceSheetContent';
 import { useOnline } from '@/hooks/useOnline';
 import { useTabBarInset } from '@/hooks/useTabBarInset';
 import { useRepoQuery } from '@/hooks/useRepoQuery';
+import { locationAccess, locationStripText } from '@/lib/locationPerm';
 import { buildSpots, type Spot } from '@/places/groups';
 import { isShoppingCategory } from '@/places/category';
 import { dataChanged } from '@/store/actions';
@@ -93,7 +94,7 @@ export default function MapScreen() {
     sheetRef.current?.close();
   };
 
-  const locationDenied = fg === 'denied' || bg === 'denied';
+  const locationStrip = locationStripText(locationAccess(fg, bg));
 
   return (
     <View style={styles.root}>
@@ -146,8 +147,8 @@ export default function MapScreen() {
 
       <SafeAreaView edges={['top']} pointerEvents="box-none">
         {!online ? <Strip text="인터넷 연결을 확인해 주세요" /> : null}
-        {locationDenied ? (
-          <Strip text="위치를 허용해야 알림이 와요" action="설정 열기" onAction={() => Linking.openSettings()} />
+        {locationStrip ? (
+          <Strip text={locationStrip} action="설정 열기" onAction={() => Linking.openSettings()} />
         ) : null}
         {online && placesStatus === 'error' && brands.length > 0 ? (
           <Strip text="매장 정보를 불러오지 못했어요" action="다시 시도" onAction={() => dataChanged()} />
