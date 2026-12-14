@@ -37,22 +37,16 @@ describe('buildSpots', () => {
       [place('a', '다이소', 0), place('b', '올리브영', 0.0001), place('c', '다이소', 0.01)],
       [daiso, olive],
       new Set(),
-      {
-        latitude: 37.5,
-        longitude: 127,
-      },
     );
     expect(spots).toHaveLength(2);
     const mall = spots.find((s) => s.entries.length === 2)!;
     expect(mall.label).toBe('다이소·올리브영');
     expect(mall.remaining).toBe(3);
-    expect(mall.distanceM).toBeLessThan(1);
   });
   it('다 산 브랜드 지점은 빼고, 모두 그만 알린 핀은 흐리게', () => {
-    const spots = buildSpots([place('a', '다이소', 0), place('b', '올리브영', 0.01)], [daiso], new Set(['a']), null);
+    const spots = buildSpots([place('a', '다이소', 0), place('b', '올리브영', 0.01)], [daiso], new Set(['a']));
     expect(spots).toHaveLength(1);
     expect(spots[0].muted).toBe(true);
-    expect(spots[0].distanceM).toBeNull();
   });
 });
 

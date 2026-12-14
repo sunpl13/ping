@@ -3,7 +3,7 @@ import * as Clipboard from 'expo-clipboard';
 import { Linking, Pressable, View } from 'react-native';
 
 import { getRepo } from '@/db';
-import { formatDistance } from '@/lib/geo';
+import { distanceM, formatDistance, type LatLng } from '@/lib/geo';
 import { naverMapUrls, type Spot } from '@/places/groups';
 import { placeCategoryLabel } from '@/places/category';
 import { dataChanged } from '@/store/actions';
@@ -26,15 +26,18 @@ export async function openNaverMap(place: { name: string; lat: number; lng: numb
 /** 하단 시트 내용: 30% 높이에서는 지점·거리·체크리스트, 밀어 올리면 주소·전화·네이버 지도 */
 export function PlaceSheetContent({
   spot,
+  me,
   expanded,
   onExpand,
 }: {
   spot: Spot;
+  me: LatLng | null;
   expanded: boolean;
   onExpand: () => void;
 }) {
   const showToast = useUi((s) => s.showToast);
   const first = spot.entries[0].place;
+  const d = me ? distanceM(me, { latitude: spot.lat, longitude: spot.lng }) : null;
 
   const copy = async (label: string, value: string) => {
     await Clipboard.setStringAsync(value);
@@ -48,9 +51,9 @@ export function PlaceSheetContent({
         <Text variant="heading" style={{ flex: 1 }} numberOfLines={1}>
           {spot.entries.length === 1 ? first.name : spot.entries.map((e) => e.brand.name).join(' · ')}
         </Text>
-        {spot.distanceM != null ? (
+        {d != null ? (
           <Text variant="number" color={colors.lime}>
-            {formatDistance(spot.distanceM)}
+            {formatDistance(d)}
           </Text>
         ) : null}
       </View>

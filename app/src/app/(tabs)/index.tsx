@@ -65,7 +65,8 @@ export default function MapScreen() {
   const reduced = useReducedMotion();
   const sheetSpring = useBottomSheetSpringConfigs({ duration: 300, dampingRatio: 0.8 });
 
-  const spots = useMemo(() => buildSpots(places, brands, mutedIds, me), [places, brands, mutedIds, me]);
+  // me를 넣지 않는다: 위치가 갱신될 때마다 모든 핀과 시트가 다시 그려진다. 거리는 시트가 직접 계산한다.
+  const spots = useMemo(() => buildSpots(places, brands, mutedIds), [places, brands, mutedIds]);
   const selected: Spot | null = spots.find((s) => s.key === selectedKey) ?? null;
   const remainingTotal = brands.reduce((n, b) => n + b.items.filter((i) => i.checkedAt == null).length, 0);
 
@@ -208,6 +209,7 @@ export default function MapScreen() {
         {selected ? (
           <PlaceSheetContent
             spot={selected}
+            me={me}
             expanded={sheetIndex >= 1}
             onExpand={() => sheetRef.current?.snapToIndex(1)}
           />
