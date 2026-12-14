@@ -1,6 +1,6 @@
 # Ping — 작업 인수인계 (다른 머신에서 이어 하기)
 
-> 갱신일 2026-12-14 · 배포 브랜치 `main` · 작업 브랜치 `sunpl13/docs-next-steps-ping` · 현재 단계: Android 시험판을 Galaxy에서 확인 중, 현장 실측 대기
+> 갱신일 2026-12-14 · 배포 브랜치 `main` · 현재 단계: `main`(`693c5f5`) 시험판을 Firebase로 테스터 3명에게 배포(Android·iOS), 현장 실측 대기
 
 이 문서 하나만 읽으면 다른 머신에서 이어 할 수 있게 적었다. 계획은 [roadmap.md](roadmap.md), 실측 기록은 [trial-results.md](trial-results.md)에 있다.
 
@@ -8,14 +8,14 @@
 
 | 영역 | 상태 |
 |---|---|
-| 앱 코드 (`app/`) | 시험판 단계 1~6 완료, 이후 Android 수정·리팩토링(§3-1). 앱 테스트 82개 통과(2026-12-14), 서버 테스트 30개(2026-12-12) |
+| 앱 코드 (`app/`) | 시험판 단계 1~6 완료, 이후 Android 수정·리팩토링·광고(§3-1, §3-2). 앱 테스트 85개 통과(2026-12-14), 서버 테스트 30개(2026-12-12) |
 | 장소 서버 (`supabase/`) | 서울 리전 Supabase에 배포. `nearby-places`, `brand-request` Edge Function. 카카오 카테고리는 전체 경로로 저장 |
 | 번들 ID | `app.pingnear.ping` (iOS·Android 같음). 회사 앱이 아니므로 `com.sooplive.*`는 쓰지 않는다 |
 | EAS 계정 | `overall`은 회사 조직이 아니라 개인 Expo 계정의 사용자 이름이다. 그대로 쓰기로 함(2026-12-14) |
 | 앱 이름·아이콘 | "Ping", B안 라임 책갈피. iOS는 `app/assets/expo.icon`, Android는 adaptive icon |
-| iOS 시험판 빌드 | [3ebd661c](https://expo.dev/accounts/overall/projects/ping/builds/3ebd661c-a454-4ebf-8843-e7780d662447) `FINISHED`, 테스트 iPhone에 설치. 실행 확인 전 |
-| Android 시험판 빌드 | Firebase에 올린 [44a69abe](https://expo.dev/accounts/overall/projects/ping/builds/44a69abe-a935-41f8-88a5-e344e1a3e6d4)(0.1.0 (1))는 **켜자마자 죽는다**(§3-1 R8). 교체 필요. 지금 Galaxy(SM-S918N)에는 [57a968a3](https://expo.dev/accounts/overall/projects/ping/builds/57a968a3-62ce-469c-812e-173614da45b1)(`459c9db`, 리팩토링 전)을 새로 설치해 확인 중. [4445f571](https://expo.dev/accounts/overall/projects/ping/builds/4445f571-0d61-44cb-8446-249c0415a55b)(`58b295f`, 리팩토링 포함)은 빌드 중. 탭 이름 수정(`0ec593e`)은 어느 빌드에도 없다 |
-| Firebase | 프로젝트 `ping-250f4`(개인 Google 계정, Spark 무료). App Distribution만 씀, SDK·애널리틱스 없음. 이 Mac의 Firebase CLI는 다른 계정이라 콘솔에서 올림 |
+| iOS 시험판 빌드 | [a07db1cc](https://expo.dev/accounts/overall/projects/ping/builds/a07db1cc-26e8-4bc3-9c3a-b3b80a8b67de)(`main` `693c5f5`, 0.1.0 (1)). Firebase `internal` 그룹(3명)에 배포. ad hoc 서명이라 등록된 iPhone(7대)에만 설치된다. 테스터 기기가 들어 있는지는 확인 전 |
+| Android 시험판 빌드 | [0165211f](https://expo.dev/accounts/overall/projects/ping/builds/0165211f-8c20-4c3d-af7a-cdde396e7d95)(`main` `693c5f5`, 0.1.0 (1)). Firebase `internal` 그룹(3명)에 배포. 같은 내용 + 저장 버튼 여백 전 빌드(`205199e3`)를 Galaxy(SM-S918N)에 덮어 설치해 실행 확인. 죽던 빌드와 이전 릴리스는 Firebase에서 지움 |
+| Firebase | 프로젝트 `ping-250f4`(개인 Google 계정, Spark 무료). 앱 `Ping Android`, `Ping iOS`(2026-12-14 등록). App Distribution만 씀, SDK·애널리틱스 없음. 이 Mac의 Firebase CLI는 다른 계정이라 콘솔에서 올림 |
 | 네이버 콘솔 | Maps Application의 iOS Bundle ID·Android 패키지를 `app.pingnear.ping`으로 바꿈 |
 | 카카오 | `Ping` 앱, REST 키는 Supabase 비밀값 `KAKAO_REST_KEY`에만 있다 |
 
@@ -44,6 +44,7 @@
 | 개발 빌드 | `--profile development` |
 | iPhone에 설치 | `xcrun devicectl list devices` → `xcrun devicectl device install app --device <UDID> <앱 경로>` (폰 잠금 해제 필요) |
 | 회사 네트워크에서 EAS CLI | 인증서 오류가 나면 `NODE_OPTIONS=--use-system-ca`를 앞에 붙인다. 로컬 Gradle 릴리스 빌드는 같은 이유(PKIX)로 실패해서 EAS로 빌드한다 |
+| Android 덮어 설치(데이터 유지) | `adb install -r <apk>`: 서명 키가 같은 EAS 빌드끼리만 된다 |
 | Android 처음부터 다시 | `adb uninstall app.pingnear.ping && adb install <apk>`: 권한·온보딩·데이터가 모두 지워진다 |
 | Android 죽음 원인 | `adb logcat -b crash -d` |
 | EAS 로그 보기 | 내려받은 로그는 brotli 압축이다: `brotli -dc <파일>` |
@@ -98,22 +99,35 @@ Codex(별도 Orca 세션)가 맡은 것: 핀 디자인, 앱 아이콘, 카카오
 - Android 11+는 "항상 허용"을 창으로 묻지 않고 앱 설정 화면을 연다. iOS도 처음 창에는 "앱 사용 중"까지만 있다
 - 컴포넌트 길이 재기: 파일 길이가 아니라 함수 단위로 잰다(온보딩 파일은 246줄이지만 단계별 컴포넌트는 짧다)
 
+## 3-2. 이어서 한 일 (2026-12-14 저녁)
+
+| 커밋·PR | 내용 |
+|---|---|
+| `5e592ff` | 지도 하단 시트를 펼친 화면에 네이티브 광고 카드(`AdNativeCard placement="place"`) |
+| `25db614` | 시험판(`EXPO_PUBLIC_TRIAL=1`)과 개발 빌드는 실제 광고 ID가 있어도 Google 테스트 광고만 씀(`lib/adUnit.ts`). 자기 앱 광고를 누르는 무효 트래픽 방지 |
+| PR #7 (`dfee1c9`) | 위 작업과 §3-1 전체를 `main`에 머지 |
+| PR #8 (`693c5f5`) | 등록 화면 저장 버튼 아래 여백(`paddingBottom: 16`). 기기에서 확인함 |
+
+- AdMob: 계정 정보 확인이 끝나 광고 게재가 켜짐. 애드센스 결제 계정 본인 확인(서류 제출)이 남음: AdMob → 지급 → 결제 계정 문제 → 지금 확인하기. 하기 전에는 지급 지연·최대 원천징수 세율이 걸릴 수 있다
+- 회사 네트워크는 TLS를 회사 인증서로 검사한다. EAS CLI는 §2 표의 `NODE_OPTIONS=--use-system-ca`로 통과한다(2026-12-14 다시 확인)
+
 ## 4. 다음 할 일
 
 1. **iPhone에서 시험판 확인**: 아이콘이 라임 책갈피인지, 지도와 다이소 핀이 뜨는지(새 번들 ID로 네이버 인증 통과), 위치 권한 "항상"
-2. **Android 확인**: 스플래시, 온보딩 2단계 "항상 허용" 안내, 4단계, 입력창·칩 글자, 등록 화면 광고 위치. 그다음 리팩토링·탭 이름 수정이 들어간 빌드로 지도 핀·거리·사진 확인
-   - Firebase의 죽는 빌드(0.1.0 (1))를 고친 빌드로 바꾼다. 같은 버전 번호라 올리기 전에 옛 릴리스를 지울지 정한다
-   - 지도 메인 화면 광고 위치를 정한다(검토 중)
+2. **Android 확인**: 스플래시, 온보딩 2단계 "항상 허용" 안내, 4단계, 입력창·칩·탭 글자, 등록 화면 광고 위치, 지도 시트 광고 카드(테스트 광고), 지도 핀·거리·사진. 테스터 의견 모으기
+   - 테스터 iPhone이 ad hoc 프로필에 없으면 `eas device:create`로 등록하고 iOS를 다시 빌드한다
 3. **현장 실측**: 동네 다이소 2~3곳, 100m 10번 중 9번 목표. 비행기 모드 측정 포함([trial-results.md §1-1](trial-results.md#1-1-오프라인비행기-모드-알림))
 4. **네이버 Client Secret 재발급**: 콘솔 확인 중 도구 출력에 드러났다. 앱은 Client ID만 쓴다
 5. **법령 검색 다시 시도**: k-skill `korean-law-search` 프록시가 법제처를 못 불러와 실패했다(2026-12-14). 되면 [privacy-policy.md §3](privacy-policy.md#3-법률-검토-때-물어볼-것)의 질문에 조문 근거를 붙인다
 6. 폰에 남은 옛 `com.sooplive.ping` 개발 앱은 지워도 된다(앱 안 데이터는 새 앱으로 넘어가지 않음)
+7. **AdMob 결제 계정 본인 확인**(본인이 직접, §3-2)
+8. **정할 것**: 만 14세 미만 사용자를 받을지(법정대리인 동의), 맞춤형 광고를 쓸지(UMP 동의 화면, iOS 추적 허용). 둘 다 스토어 심사 문항에 들어간다
 
 ## 5. 출시 전에 남은 것
 
 - 다이소 로고 사용 허락(상표)
 - Edge Function 호출 횟수 제한
 - 약관·개인정보 처리방침 법률 검토, 위치기반서비스사업 신고 필요 여부
-- AdMob: 개인 Gmail 계정(기존 애드센스 게시자 계정에 연결)에 앱 `Ping Android`·`Ping iOS`와 광고 단위(`register-banner`, `native-card`)를 만듦(2026-12-14). ID는 EAS `production` 환경에만 넣었다. 시험판·개발 빌드는 코드에서 항상 테스트 광고를 쓴다(`lib/adUnit.ts`). 남은 것: 애드센스 결제 계정 확인(본인), 출시 후 AdMob 앱에 스토어 연결(그 전까지 광고 게재 제한), 수익 지급을 위한 사업자 등록 여부
+- AdMob: 개인 Gmail 계정(기존 애드센스 게시자 계정에 연결)에 앱 `Ping Android`·`Ping iOS`와 광고 단위(`register-banner`, `native-card`)를 만듦(2026-12-14). ID는 EAS `production` 환경에만 넣었다. 시험판·개발 빌드는 코드에서 항상 테스트 광고를 쓴다(`lib/adUnit.ts`). 계정 정보 확인은 끝남(광고 게재 켜짐). 남은 것: 애드센스 결제 계정 본인 확인(서류 제출), 출시 후 AdMob 앱에 스토어 연결(그 전까지 광고 게재 제한), 수익 지급을 위한 사업자 등록 여부
 - EAS `production` 환경에는 AdMob 값만 있다. 출시 빌드 전에 `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `NAVER_MAP_CLIENT_ID`를 `production`에도 넣어야 한다
 - 비슷한 이름의 App Store 알림 앱이 있어 스토어 설명으로 구분
