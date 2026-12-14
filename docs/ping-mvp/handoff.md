@@ -1,6 +1,6 @@
 # Ping — 작업 인수인계 (다른 머신에서 이어 하기)
 
-> 갱신일 2026-12-14 · 브랜치 `sunpl13/docs-next-steps-ping`(HEAD `0ec593e`, 푸시 전) · 현재 단계: Android 시험판을 Galaxy에서 확인 중, 현장 실측 대기
+> 갱신일 2026-12-14 · 배포 브랜치 `main` · 작업 브랜치 `sunpl13/docs-next-steps-ping` · 현재 단계: Android 시험판을 Galaxy에서 확인 중, 현장 실측 대기
 
 이 문서 하나만 읽으면 다른 머신에서 이어 할 수 있게 적었다. 계획은 [roadmap.md](roadmap.md), 실측 기록은 [trial-results.md](trial-results.md)에 있다.
 
@@ -19,9 +19,14 @@
 | 네이버 콘솔 | Maps Application의 iOS Bundle ID·Android 패키지를 `app.pingnear.ping`으로 바꿈 |
 | 카카오 | `Ping` 앱, REST 키는 Supabase 비밀값 `KAKAO_REST_KEY`에만 있다 |
 
+### 브랜치 규칙 (2026-12-14부터)
+
+- **배포에 나가는 빌드(Firebase App Distribution, TestFlight, 스토어)는 `main`에서만 만든다.**
+- 작업은 브랜치(또는 Orca 하위 워크트리)에서 하고, PR로 `main`에 머지한 뒤 `main`에서 빌드한다.
+
 ## 2. 다른 머신 준비
 
-1. `git clone https://github.com/sunpl13/ping && git checkout sunpl13/docs-next-steps-ping`
+1. `git clone https://github.com/sunpl13/ping` (배포 기준은 `main`)
 2. `cd app && npm install`
 3. `app/.env.example`을 `app/.env.local`로 복사해 값을 채운다. 값은 레포에 없다. 아래 중 편한 곳에서 가져온다.
    - EAS: `npx eas-cli login` 후 `npx eas-cli env:pull --environment development` (EAS 프로젝트 `overall/ping`)
