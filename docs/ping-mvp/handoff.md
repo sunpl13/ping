@@ -109,5 +109,6 @@ Codex(별도 Orca 세션)가 맡은 것: 핀 디자인, 앱 아이콘, 카카오
 - 다이소 로고 사용 허락(상표)
 - Edge Function 호출 횟수 제한
 - 약관·개인정보 처리방침 법률 검토, 위치기반서비스사업 신고 필요 여부
-- 광고 수익을 받으려면 사업자 등록 후 AdMob 실제 광고 ID로 교체(지금은 테스트 광고)
+- AdMob: 개인 Gmail 계정(기존 애드센스 게시자 계정에 연결)에 앱 `Ping Android`·`Ping iOS`와 광고 단위(`register-banner`, `native-card`)를 만듦(2026-12-14). ID는 EAS `production` 환경에만 넣었다. 시험판·개발 빌드는 코드에서 항상 테스트 광고를 쓴다(`lib/adUnit.ts`). 남은 것: 애드센스 결제 계정 확인(본인), 출시 후 AdMob 앱에 스토어 연결(그 전까지 광고 게재 제한), 수익 지급을 위한 사업자 등록 여부
+- EAS `production` 환경에는 AdMob 값만 있다. 출시 빌드 전에 `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `NAVER_MAP_CLIENT_ID`를 `production`에도 넣어야 한다
 - 비슷한 이름의 App Store 알림 앱이 있어 스토어 설명으로 구분
