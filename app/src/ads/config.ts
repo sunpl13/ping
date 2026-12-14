@@ -1,16 +1,24 @@
 import { Platform } from 'react-native';
 import { TestIds } from 'react-native-google-mobile-ads';
 
+import { chooseAdUnit } from '@/lib/adUnit';
+
 const pick = (android: string | undefined, ios: string | undefined) => (Platform.OS === 'ios' ? ios : android) || '';
 
-// 개발 빌드이거나 실제 광고 단위 ID가 없으면 Google 테스트 광고를 쓴다.
+// 개발 빌드·시험판이거나 실제 광고 단위 ID가 없으면 Google 테스트 광고를 쓴다(lib/adUnit.ts).
+const TEST_ADS_ONLY = __DEV__ || process.env.EXPO_PUBLIC_TRIAL === '1';
+
 export const AD_UNITS = {
-  banner:
-    (!__DEV__ && pick(process.env.EXPO_PUBLIC_ADMOB_BANNER_ANDROID, process.env.EXPO_PUBLIC_ADMOB_BANNER_IOS)) ||
+  banner: chooseAdUnit(
+    pick(process.env.EXPO_PUBLIC_ADMOB_BANNER_ANDROID, process.env.EXPO_PUBLIC_ADMOB_BANNER_IOS),
     TestIds.BANNER,
-  native:
-    (!__DEV__ && pick(process.env.EXPO_PUBLIC_ADMOB_NATIVE_ANDROID, process.env.EXPO_PUBLIC_ADMOB_NATIVE_IOS)) ||
+    TEST_ADS_ONLY,
+  ),
+  native: chooseAdUnit(
+    pick(process.env.EXPO_PUBLIC_ADMOB_NATIVE_ANDROID, process.env.EXPO_PUBLIC_ADMOB_NATIVE_IOS),
     TestIds.NATIVE,
+    TEST_ADS_ONLY,
+  ),
 };
 
 /**
