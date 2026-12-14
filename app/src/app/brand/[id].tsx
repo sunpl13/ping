@@ -10,7 +10,7 @@ import { useRepoQuery } from '@/hooks/useRepoQuery';
 import { eulReulOnly } from '@/lib/josa';
 import { deletePhoto, pickPhoto } from '@/lib/photos';
 import { dataChanged } from '@/store/actions';
-import { colors, duration, fonts, radius } from '@/theme';
+import { colors, duration, inputText, radius } from '@/theme';
 import { Button } from '@/ui/Button';
 import { CheckRow } from '@/ui/Checkbox';
 import { CameraIcon, CloseIcon } from '@/ui/icons';
@@ -145,9 +145,7 @@ export default function BrandEdit() {
               paddingHorizontal: 16,
               borderRadius: radius.input,
               backgroundColor: colors.card,
-              color: colors.text,
-              fontFamily: fonts.regular,
-              fontSize: 16,
+              ...inputText,
             }}
           />
           <Button label="추가" size="md" onPress={add} disabled={!draft.trim()} style={{ height: 52 }} />

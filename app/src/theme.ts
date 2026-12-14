@@ -18,6 +18,15 @@ export const fonts = {
   number: 'SpaceGrotesk_700Bold',
 } as const;
 
+// Android는 lineHeight를 주지 않은 Text·TextInput의 줄 높이에 글꼴의 yMax/yMin을 더한다
+// (includeFontPadding 기본값 true). Noto Sans KR은 yMax 1808, yMin -1048(em 1000)이라
+// 줄 높이가 글자 크기의 2.86배가 되어 칩·입력창 칸에 들어가지 못하고 글자가 아래위로 밀린다.
+// iOS에는 없는 속성이라 iOS 모양은 그대로다.
+export const noFontPadding = { includeFontPadding: false } as const;
+
+/** 입력창(TextInput) 글자. 모든 입력창이 이것을 쓴다. */
+export const inputText = { color: colors.text, fontFamily: fonts.regular, fontSize: 16, ...noFontPadding } as const;
+
 export const radius = {
   card: 18,
   input: 14,

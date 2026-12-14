@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { requestBrand } from '@/places/brandRequest';
 import { useUi } from '@/store/ui';
-import { colors, fonts, radius } from '@/theme';
+import { colors, inputText, radius } from '@/theme';
 import { Button } from '@/ui/Button';
 import { Header } from '@/ui/Header';
 import { Text } from '@/ui/text';
@@ -48,9 +48,7 @@ export default function RequestBrand() {
             paddingHorizontal: 16,
             borderRadius: radius.input,
             backgroundColor: colors.card,
-            color: colors.text,
-            fontFamily: fonts.regular,
-            fontSize: 16,
+            ...inputText,
           }}
         />
         {error ? (
