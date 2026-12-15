@@ -17,6 +17,13 @@ strong,.wordmark{font:700 1em Space,Noto,sans-serif}
 .rings::before,.rings::after{content:'';position:absolute;border:1px solid currentColor;border-radius:50%;inset:44px}
 .rings::after{inset:89px}
 .hero .rings,.soft .rings{color:var(--lime)}
+.panorama::before{display:none}
+.panorama-art{position:absolute;inset:0 auto 0 0;width:200%;z-index:-1;overflow:hidden}
+.panorama-right .panorama-art{left:-100%}
+.panorama-terrain{position:absolute;inset:0;background:#202b20;clip-path:polygon(0 77%,32% 45%,50% 49%,76% 33%,100% 47%,100% 100%,0 100%)}
+.panorama-rings{position:absolute;inset:0;background:repeating-radial-gradient(circle at 50% 57%,transparent 0 44px,#c8f25a38 45px 46px,transparent 47px 51px)}
+.panorama-rings{mask-image:linear-gradient(transparent 30%,#000 45%,#000 82%,transparent)}
+.panorama-route{position:absolute;inset:0;background:#c8f25a;opacity:.85;clip-path:polygon(0 83%,31% 66%,42% 66%,66% 51%,83% 51%,100% 42%,100% 42.6%,83% 51.6%,66% 51.6%,42% 66.6%,31% 66.6%,0 83.6%)}
 .copy{padding-top:32px;text-align:center;position:relative}
 .copy .wordmark{font-size:26px;letter-spacing:-1.4px}
 .light .copy .accent{color:inherit}

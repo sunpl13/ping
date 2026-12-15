@@ -2,6 +2,8 @@
 
 [전체 모아보기](contact-sheet.png)에서 iPhone, Google Play 휴대전화, 그래픽 이미지, 아이콘을 한 장으로 볼 수 있습니다.
 
+각 스토어에서 1번과 2번을 순서대로 올리면 두 이미지 사이로 배경과 라임색 선이 이어집니다.
+
 | 순서 | 화면 | App Store · 1320×2868 | Google Play · 1080×1920 |
 | --- | --- | --- | --- |
 | 1 | 매장 알림을 누른 뒤 나오는 체크리스트 | [01-nearby-alert.png](ios/01-nearby-alert.png) | [01-nearby-alert.png](android/01-nearby-alert.png) |

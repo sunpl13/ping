@@ -92,10 +92,18 @@ async function contactSheet(screens, graphic, appIcon) {
   const height = 1660;
   const page = await openPage(width, height, 1);
   const image = (path, width) => `<img src="/store/${path.slice(store.length + 1)}" width="${width}" style="outline:1px solid #343b43" alt="">`;
-  const row = (label, paths) => `<section><h2>${label}</h2><div style="display:flex;align-items:flex-start;justify-content:space-between">${paths.map((path) => image(path, 248)).join('')}</div></section>`;
+  const row = (label, paths) => `<section><h2>${label}</h2><div class="preview-row">
+    <div class="preview-pair">${paths.slice(0, 2).map((path) => image(path, 248)).join('')}</div>
+    ${paths.slice(2).map((path) => image(path, 248)).join('')}
+  </div></section>`;
   const markup = `<main style="padding:25px 58px">
     <h1 style="font:700 30px Space">Ping <span class="accent">/</span> Store artwork</h1>
-    <style>section{margin-top:20px}section h2{font:700 18px Space;color:var(--sub);margin-bottom:10px}</style>
+    <style>
+      section{margin-top:20px}section h2{font:700 18px Space;color:var(--sub);margin-bottom:10px}
+      .preview-row{display:flex;align-items:flex-start;justify-content:space-between}
+      .preview-pair{display:flex;outline:1px solid #343b43}
+      .preview-pair img{outline:none!important}
+    </style>
     ${row('App Store · iPhone 6.9″', screens.slice(0, 5))}
     ${row('Google Play · Phone', screens.slice(5))}
     <section><h2>Google Play · Feature graphic &amp; app icon</h2>

@@ -117,8 +117,8 @@ function permissions() {
 }
 
 export const scenes = [
-  { id: '01-nearby-alert', tone: 'hero', title: '매장 근처를 지나면<br><span class="accent">알려 드려요</span>', caption: '알림을 누르면 살 물건이 바로 보여요.', screen: arrival },
-  { id: '02-shopping-list', tone: 'light', title: '살 물건은<br>매장별로 적어요', caption: '장 보면서 산 물건을 하나씩 체크해요.', screen: memo },
+  { id: '01-nearby-alert', tone: 'panorama panorama-left', title: '매장 근처를 지나면<br><span class="accent">알려 드려요</span>', caption: '알림을 누르면 살 물건이 바로 보여요.', screen: arrival },
+  { id: '02-shopping-list', tone: 'panorama panorama-right', title: '살 물건은<br><span class="accent">매장별로 적어요</span>', caption: '장 보면서 산 물건을 하나씩 체크해요.', screen: memo },
   { id: '03-nearby-stores', tone: 'soft', title: '가까운 지점은<br><span class="accent">지도에서 봐요</span>', caption: '핀을 누르면 그곳에서 살 물건이 보여요.', screen: map },
   { id: '04-alert-hours', tone: 'light', title: '알림 받을 시간을<br>정해요', caption: '정한 시간에만 매장 알림이 와요.', screen: settings },
   { id: '05-privacy', tone: 'hero', title: '정확한 위치는<br><span class="accent">폰 안에서만 써요</span>', caption: '로그인 없이 바로 쓸 수 있어요.', screen: permissions },
@@ -133,7 +133,10 @@ function status(platform) {
 }
 
 export function artwork(scene, platform) {
-  return `<main class="campaign ${platform} ${scene.tone}"><div class="rings"></div>
+  const background = scene.tone.startsWith('panorama')
+    ? '<div class="panorama-art" aria-hidden="true"><div class="panorama-terrain"></div><div class="panorama-rings"></div><div class="panorama-route"></div></div>'
+    : '<div class="rings" aria-hidden="true"></div>';
+  return `<main class="campaign ${platform} ${scene.tone}">${background}
     <header class="copy">${wordmark}<h1>${scene.title}</h1><p>${scene.caption}</p></header>
     <div class="device"><div class="display">${status(platform)}${scene.screen()}<div class="homebar"></div></div></div>
   </main>`;
