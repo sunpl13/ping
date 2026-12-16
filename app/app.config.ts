@@ -107,8 +107,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         androidAppId: ADMOB_ANDROID_APP_ID,
         iosAppId: ADMOB_IOS_APP_ID,
-        // [초안] ATT 문구. 시험판은 맞춤 광고를 요청하지 않으므로 ATT 창을 띄우지 않는다.
-        userTrackingUsageDescription: '관심 있을 만한 광고를 보여 드리는 데 쓰여요. 허용하지 않아도 앱은 그대로 쓸 수 있어요.',
+        // 비맞춤 광고만 요청하고 ATT 창을 띄우지 않으므로 추적 목적 문구(NSUserTrackingUsageDescription)를 넣지 않는다.
       },
     ],
   ],

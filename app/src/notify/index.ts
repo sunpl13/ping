@@ -41,8 +41,15 @@ export function configureNotifications() {
   }
 }
 
+/** 같은 브랜드 묶음의 알림은 같은 ID를 써서, 혹시 겹쳐 와도 새 알림이 앞 알림을 대신한다. */
+export function arrivalNotificationId(p: Pick<NotifyPayload, 'bundle' | 'data'>): string {
+  const norms = p.bundle.map((b) => b.brandNorm).sort();
+  return `arrival:${norms.length ? norms.join('|') : p.data.placeId}`;
+}
+
 export async function presentArrival(p: NotifyPayload) {
   await Notifications.scheduleNotificationAsync({
+    identifier: arrivalNotificationId(p),
     content: {
       title: p.title,
       body: p.body,
