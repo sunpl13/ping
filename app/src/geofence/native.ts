@@ -5,6 +5,7 @@ import * as TaskManager from 'expo-task-manager';
 
 import { getRepo } from '@/db';
 import type { LatLng } from '@/lib/geo';
+import { createSerialQueue } from '@/lib/serial';
 import { notificationPermission, presentArrival } from '@/notify';
 import { fetchNearby } from '@/places/api';
 
@@ -36,6 +37,10 @@ async function stopGeofencing() {
 }
 
 let chain: Promise<unknown> = Promise.resolve();
+
+// iOS는 같은 진입 이벤트를 거의 동시에 여러 번 보낼 때가 있다. 한꺼번에 처리하면 모두 재알림 간격 검사를
+// 통과해 같은 알림이 겹쳐 뜬다. 하나씩 처리해 앞 알림의 기록을 본 뒤 다음 이벤트를 검사한다.
+const regionEvents = createSerialQueue();
 
 /**
  * 지역을 다시 등록한다. 등록·삭제·체크 완료·그만 알리기·설정 변경·재조회 영역 이탈 때 부른다.
@@ -84,17 +89,20 @@ if (!TaskManager.isTaskDefined(GEOFENCE_TASK)) {
   TaskManager.defineTask<GeofenceTaskData>(GEOFENCE_TASK, async ({ data, error }) => {
     if (error || !data) return;
     const enter = data.eventType === LocationGeofencingEventType.Enter;
-    const outcome = handleRegionEvent(data.region.identifier, enter, { repo: getRepo(), now: () => new Date() });
-    if (outcome.kind === 'notify') {
+    const outcome = await regionEvents(async () => {
+      const o = handleRegionEvent(data.region.identifier, enter, { repo: getRepo(), now: () => new Date() });
+      if (o.kind !== 'notify') return o;
       // 알림을 실제로 띄운 경우에만 재알림 간격·내역을 남긴다.
-      if ((await notificationPermission().catch(() => 'denied')) !== 'granted') return;
+      if ((await notificationPermission().catch(() => 'denied')) !== 'granted') return o;
       try {
-        await presentArrival(outcome.payload);
-        outcome.commit();
+        await presentArrival(o.payload);
+        o.commit();
       } catch {
         // 띄우지 못하면 기록하지 않는다. 다음 진입 때 다시 시도한다.
       }
-    } else if (outcome.kind === 'refresh') {
+      return o;
+    });
+    if (outcome.kind === 'refresh') {
       // [미확인] iOS 백그라운드 시간 안에 서버 호출이 끝나는지. 실패하면 캐시로 등록된다.
       await syncGeofences().catch(() => {});
     }
