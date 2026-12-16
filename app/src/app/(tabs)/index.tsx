@@ -33,8 +33,16 @@ const PIN_ON = require('../../../assets/images/pin-on.png');
 const SHOPPING_PIN = require('../../../assets/images/pin-shopping.png');
 const SHOPPING_PIN_ON = require('../../../assets/images/pin-shopping-on.png');
 const SHOPPING_PIN_MUTED = require('../../../assets/images/pin-shopping-muted.png');
-const DAISO_PIN = require('../../../assets/images/pin-daiso.png');
-const DAISO_PIN_ON = require('../../../assets/images/pin-daiso-on.png');
+// 정규화된 브랜드명 → [기본, 선택] 전용 핀(로고 또는 업종 아이콘).
+const BRAND_PINS: Record<string, [number, number]> = {
+  다이소: [require('../../../assets/images/pin-daiso.png'), require('../../../assets/images/pin-daiso-on.png')],
+  이마트: [require('../../../assets/images/pin-emart.png'), require('../../../assets/images/pin-emart-on.png')],
+  올리브영: [
+    require('../../../assets/images/pin-oliveyoung.png'),
+    require('../../../assets/images/pin-oliveyoung-on.png'),
+  ],
+  약국: [require('../../../assets/images/pin-pharmacy.png'), require('../../../assets/images/pin-pharmacy-on.png')],
+};
 const PIN_TIP = { x: 0.5, y: 33 / 34 };
 const PIN_CENTER = { x: 0.5, y: 0.5 };
 
@@ -110,12 +118,14 @@ export default function MapScreen() {
         locationOverlay={{ isVisible: me != null, position: me ?? undefined, circleRadius: 0 }}>
         {spots.map((spot) => {
           const on = spot.key === selectedKey;
-          const daiso = spot.entries.length === 1 && spot.entries[0].brand.normName === '다이소';
-          const caption = daiso ? spot.entries[0].place.name.trim() || spot.label : `${spot.label} ${spot.remaining}`;
-          const shopping = !daiso && spot.entries.every(({ place }) => isShoppingCategory(place.category));
-          const hasTip = daiso || shopping;
+          const brandPin = spot.entries.length === 1 ? BRAND_PINS[spot.entries[0].brand.normName] : undefined;
+          const caption = brandPin
+            ? spot.entries[0].place.name.trim() || spot.label
+            : `${spot.label} ${spot.remaining}`;
+          const shopping = !brandPin && spot.entries.every(({ place }) => isShoppingCategory(place.category));
+          const hasTip = brandPin != null || shopping;
           let image = on ? PIN_ON : PIN;
-          if (daiso) image = on ? DAISO_PIN_ON : DAISO_PIN;
+          if (brandPin) image = on ? brandPin[1] : brandPin[0];
           if (shopping) image = spot.muted ? SHOPPING_PIN_MUTED : on ? SHOPPING_PIN_ON : SHOPPING_PIN;
           const dotSize = on ? 24 : 16;
           // 커스텀 뷰 마커는 iOS에서 뷰를 이미지로 찍는 시점이 어긋나 화면 폭 막대로 그려졌다.
