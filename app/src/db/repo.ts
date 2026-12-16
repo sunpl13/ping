@@ -232,6 +232,39 @@ export function createRepo(db: Db) {
       });
       return out;
     },
+    /**
+     * 도착 알림의 "샀어요". 알림에 실린 브랜드 중 id와 이름이 모두 맞는 것(지웠다가 같은 이름으로 다시 만든 브랜드 제외)의,
+     * 알림을 띄우기 전부터 있던 남은 품목만 체크한다. 같은 알림(key)은 한 번만 처리한다. 체크한 브랜드 수를 돌려준다.
+     */
+    // ponytail: 마지막으로 처리한 알림 하나만 기억한다. 두 알림의 응답이 번갈아 겹쳐 오면 다시 처리될 수 있다.
+    checkBoughtItems(
+      a: { key: string; brandIds: number[]; brandNorms: string[]; firedAt: number },
+      now: number,
+    ): number {
+      let n = 0;
+      db.tx(() => {
+        if (db.first<{ value: string }>("SELECT value FROM settings WHERE key = 'boughtHandled'")?.value === a.key)
+          return;
+        db.run(
+          'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+          'boughtHandled',
+          a.key,
+        );
+        for (const b of loadBrands()) {
+          if (!a.brandIds.includes(b.id) || !a.brandNorms.includes(b.normName)) continue;
+          n++;
+          const r = db.run(
+            'UPDATE items SET checked_at = ? WHERE brand_id = ? AND checked_at IS NULL AND created_at <= ?',
+            now,
+            b.id,
+            a.firedAt,
+          );
+          // 바뀐 품목이 없으면 다 산 시각을 덮어쓰지 않는다.
+          if (r.changes > 0) refreshDone(b.id, now);
+        }
+      });
+      return n;
+    },
     checkAllItems(brandId: number, now: number) {
       db.tx(() => {
         db.run('UPDATE items SET checked_at = ? WHERE brand_id = ? AND checked_at IS NULL', now, brandId);

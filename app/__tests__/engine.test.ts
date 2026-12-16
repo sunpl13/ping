@@ -133,7 +133,12 @@ describe('handleRegionEvent', () => {
     out.commit();
     expect(out.payload.title).toBe('🔔 근처에 다이소·올리브영이 있어요');
     expect(out.payload.body).toBe('사려던 것 3개, 지금 들러볼까요?');
-    expect(out.payload.data).toEqual({ placeId: 'd1', kind: 'arrival' });
+    expect(out.payload.data).toEqual({
+      placeId: 'd1',
+      kind: 'arrival',
+      brandIds: out.payload.bundle.map((b) => t.repo.listBrands().find((x) => x.normName === b.brandNorm)!.id),
+    });
+    expect(out.payload.data.brandIds).toHaveLength(2);
     expect(t.repo.listAlerts(noon.getTime())).toHaveLength(1);
 
     expect(handleRegionEvent('place:d1', true, later(t.deps))).toEqual({ kind: 'ignored', reason: 'cooldown' });

@@ -59,7 +59,12 @@ export async function presentArrival(p: NotifyPayload) {
     content: {
       title: p.title,
       body: p.body,
-      data: { ...p.data, toast: composeToast(p.bundle), brandNorms: p.bundle.map((b) => b.brandNorm) },
+      data: {
+        ...p.data,
+        toast: composeToast(p.bundle),
+        brandNorms: p.bundle.map((b) => b.brandNorm),
+        firedAt: Date.now(),
+      },
       categoryIdentifier: ARRIVAL_CATEGORY,
     },
     trigger: Platform.OS === 'android' ? { channelId: ARRIVAL_CHANNEL } : null,
