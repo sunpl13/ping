@@ -15,7 +15,7 @@ export const INITIAL_ENTER_GRACE_MS = 3 * 60 * 1000;
 export interface NotifyPayload {
   title: string;
   body: string;
-  data: { placeId: string; kind: 'arrival' };
+  data: { placeId: string; kind: 'arrival'; brandIds: number[] };
   bundle: BundleBrand[];
 }
 
@@ -174,5 +174,11 @@ export function handleRegionEvent(regionId: string | undefined, enter: boolean, 
       },
       now.getTime(),
     );
-  return { kind: 'notify', payload: { title, body, data: { placeId: entered.id, kind: 'arrival' }, bundle }, commit };
+  // "샀어요"는 브랜드 id로 찾는다. 알림 뒤에 지우고 같은 이름으로 다시 만든 브랜드를 건드리지 않기 위해서다.
+  const brandIds = bundle.map((x) => byNorm.get(x.brandNorm)?.id).filter((id): id is number => id != null);
+  return {
+    kind: 'notify',
+    payload: { title, body, data: { placeId: entered.id, kind: 'arrival', brandIds }, bundle },
+    commit,
+  };
 }

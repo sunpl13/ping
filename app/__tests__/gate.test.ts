@@ -1,4 +1,5 @@
 import { cooldownPassed, inWindow, shouldNotify } from '@/geofence/gate';
+import { pauseUntilTomorrow } from '@/lib/settings';
 
 const at = (h: number, m = 0, d = 11) => new Date(2026, 11, d, h, m);
 
@@ -44,7 +45,7 @@ describe('cooldownPassed', () => {
 describe('shouldNotify', () => {
   const base = {
     now: at(12),
-    settings: { cooldown: 'day' as const, windowStartMin: 480, windowEndMin: 1320 },
+    settings: { cooldown: 'day' as const, windowStartMin: 480, windowEndMin: 1320, pausedUntil: 0 },
     lastAlerts: new Map<string, number>(),
     mutedPlaceIds: new Set<string>(),
     activeBrandNorms: new Set(['다이소']),
@@ -65,4 +66,33 @@ describe('shouldNotify', () => {
       ok: false,
       reason: 'cooldown',
     }));
+  it('오늘은 알림 끄기: 다음 날 0시 전까지는 울리지 않고, 0시부터 다시 울린다', () => {
+    const settings = { ...base.settings, pausedUntil: pauseUntilTomorrow(at(9)) };
+    expect(shouldNotify('p1', '다이소', { ...base, settings })).toEqual({ ok: false, reason: 'paused' });
+    expect(shouldNotify('p1', '다이소', { ...base, settings, now: at(23, 59) })).toEqual({
+      ok: false,
+      reason: 'paused',
+    });
+    // 0시는 시간대(8시~22시) 밖이라 시간대를 하루 종일로 두고 경계만 본다
+    const allDay = { ...settings, windowStartMin: 0, windowEndMin: 1440 };
+    expect(
+      shouldNotify('p1', '다이소', { ...base, settings: allDay, now: new Date(2026, 11, 11, 23, 59, 59, 999) }),
+    ).toEqual({
+      ok: false,
+      reason: 'paused',
+    });
+    expect(shouldNotify('p1', '다이소', { ...base, settings: allDay, now: at(0, 0, 12) })).toEqual({ ok: true });
+    expect(shouldNotify('p1', '다이소', { ...base, settings, now: at(12, 0, 12) })).toEqual({ ok: true });
+  });
+});
+
+describe('pauseUntilTomorrow', () => {
+  it('기기 시간대 기준 다음 날 0시', () => {
+    expect(pauseUntilTomorrow(at(0, 0))).toBe(at(0, 0, 12).getTime());
+    expect(pauseUntilTomorrow(at(23, 59))).toBe(at(0, 0, 12).getTime());
+  });
+  it('달·해가 바뀌는 날', () => {
+    expect(pauseUntilTomorrow(new Date(2026, 11, 31, 15))).toBe(new Date(2027, 0, 1).getTime());
+    expect(pauseUntilTomorrow(new Date(2026, 1, 28, 15))).toBe(new Date(2026, 2, 1).getTime());
+  });
 });
