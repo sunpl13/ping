@@ -24,7 +24,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ...config.extra,
     eas: { projectId: 'e93de9c6-a15c-4344-9fad-404125a7249c' },
   },
-  version: '0.1.0',
+  version: '1.0.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'ping',
