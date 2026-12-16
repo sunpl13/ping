@@ -43,6 +43,7 @@ export const duration = {
   pin: 150,
   toastOut: 160,
   check: 200,
+  segment: 200,
   listRemove: 200,
   rowIn: 240,
   toastIn: 260,
