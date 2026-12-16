@@ -23,17 +23,18 @@ export function cooldownPassed(now: Date, lastFiredAt: number | undefined, coold
 
 export interface GateInput {
   now: Date;
-  settings: Pick<Settings, 'cooldown' | 'windowStartMin' | 'windowEndMin'>;
+  settings: Pick<Settings, 'cooldown' | 'windowStartMin' | 'windowEndMin' | 'pausedUntil'>;
   lastAlerts: Map<string, number>;
   mutedPlaceIds: Set<string>;
   /** 남은 품목이 있는 브랜드(정규화 이름) */
   activeBrandNorms: Set<string>;
 }
 
-export type GateResult = { ok: true } | { ok: false; reason: 'window' | 'cooldown' | 'muted' | 'done' };
+export type GateResult = { ok: true } | { ok: false; reason: 'paused' | 'window' | 'cooldown' | 'muted' | 'done' };
 
 // 지오펜스 진입은 항상 받고, 알림을 띄우기 직전에 검사한다(spec.md §10).
 export function shouldNotify(placeId: string, brandNorm: string, g: GateInput): GateResult {
+  if (g.now.getTime() < g.settings.pausedUntil) return { ok: false, reason: 'paused' };
   if (!inWindow(g.now, g.settings.windowStartMin, g.settings.windowEndMin)) return { ok: false, reason: 'window' };
   if (g.mutedPlaceIds.has(placeId)) return { ok: false, reason: 'muted' };
   if (!g.activeBrandNorms.has(brandNorm)) return { ok: false, reason: 'done' };

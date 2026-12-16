@@ -11,7 +11,7 @@ import { stopAllGeofences } from '@/geofence/native';
 import { useRepoQuery } from '@/hooks/useRepoQuery';
 import { useTabBarInset } from '@/hooks/useTabBarInset';
 import { SHOW_TRIAL_TOOLS } from '@/lib/flags';
-import { formatHHMM, type Settings } from '@/lib/settings';
+import { formatHHMM, pauseUntilTomorrow, type Settings } from '@/lib/settings';
 import { dataChanged } from '@/store/actions';
 import { useUi } from '@/store/ui';
 import { colors, fonts, radius } from '@/theme';
@@ -22,11 +22,16 @@ import { TimeWindowPicker } from '@/ui/TimeWindowPicker';
 
 const CONTACT_EMAIL = process.env.EXPO_PUBLIC_CONTACT_EMAIL ?? '';
 
-const readSettings = (repo: Repo) => ({ settings: repo.getSettings(), muted: repo.mutedPlaces() });
+// 렌더 중 Date.now()를 부르지 않도록 읽을 때 "오늘은 알림 끄기"가 켜져 있는지 함께 판단한다.
+// 날짜가 지나 pausedUntil이 지났으면 꺼진 것으로 보인다.
+const readSettings = (repo: Repo) => {
+  const settings = repo.getSettings();
+  return { settings, muted: repo.mutedPlaces(), paused: Date.now() < settings.pausedUntil };
+};
 
 /** 설정 탭(spec.md §5-11). 토글은 움직이지 않고 바로 바뀐다. */
 export default function SettingsScreen() {
-  const { settings, muted } = useRepoQuery(readSettings);
+  const { settings, muted, paused } = useRepoQuery(readSettings);
   const tabInset = useTabBarInset();
   const showToast = useUi((s) => s.showToast);
   const [windowOpen, setWindowOpen] = useState(false);
@@ -79,6 +84,23 @@ export default function SettingsScreen() {
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
       <Header title="설정" />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: tabInset + 32, gap: 12 }}>
+        <Section title="오늘은 알림 끄기">
+          <Segmented
+            options={[
+              { label: '알림 받기', value: 'off' as const },
+              { label: '오늘은 끄기', value: 'on' as const },
+            ]}
+            value={paused ? 'on' : 'off'}
+            // 지오펜스는 그대로 두고 알림 직전에 검사한다(gate.ts)
+            onChange={(v) => set('pausedUntil', v === 'on' ? pauseUntilTomorrow(new Date()) : 0, false)}
+          />
+          {paused ? (
+            <Text variant="caption" color={colors.sub}>
+              내일 0시에 다시 켜져요
+            </Text>
+          ) : null}
+        </Section>
+
         <Section title="알림 반경">
           <Segmented
             options={[

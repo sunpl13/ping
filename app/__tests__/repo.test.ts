@@ -1,4 +1,5 @@
 import { RECENT_BRANDS_MAX } from '@/db/repo';
+import { parseSettings } from '@/lib/settings';
 
 import { memoryRepo } from './helpers/memoryDb';
 
@@ -93,6 +94,16 @@ describe('repo: 지점 캐시', () => {
     repo.setSetting('windowEndMin', 1440);
     expect(repo.getSettings().windowEndMin).toBe(1440);
   });
+  it('오늘은 알림 끄기 시각을 저장하고, 숫자가 아니면 0(꺼짐 아님)으로 읽는다', () => {
+    const repo = memoryRepo();
+    repo.setSetting('pausedUntil', T);
+    expect(repo.getSettings().pausedUntil).toBe(T);
+    repo.setSetting('pausedUntil', 0);
+    expect(repo.getSettings().pausedUntil).toBe(0);
+    expect(parseSettings([{ key: 'pausedUntil', value: 'abc' }]).pausedUntil).toBe(0);
+    expect(parseSettings([{ key: 'pausedUntil', value: '' }]).pausedUntil).toBe(0);
+    expect(parseSettings([]).pausedUntil).toBe(0);
+  });
 });
 
 describe('repo: 설정·알림·데이터 지우기', () => {
@@ -104,6 +115,7 @@ describe('repo: 설정·알림·데이터 지우기', () => {
       windowStartMin: 480,
       windowEndMin: 1320,
       onboarded: false,
+      pausedUntil: 0,
     });
     repo.setSetting('radiusM', 300);
     repo.setSetting('cooldown', 'hour');
