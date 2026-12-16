@@ -1,8 +1,8 @@
 import * as Clipboard from 'expo-clipboard';
 import { Directory, Paths } from 'expo-file-system';
 import { Link, router } from 'expo-router';
-import { useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, AppState, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getRepo } from '@/db';
@@ -11,7 +11,7 @@ import { stopAllGeofences } from '@/geofence/native';
 import { useRepoQuery } from '@/hooks/useRepoQuery';
 import { useTabBarInset } from '@/hooks/useTabBarInset';
 import { SHOW_TRIAL_TOOLS } from '@/lib/flags';
-import { formatHHMM, pauseUntilTomorrow, type Settings } from '@/lib/settings';
+import { formatClock, formatHHMM, pauseUntilTomorrow, type Settings } from '@/lib/settings';
 import { dataChanged } from '@/store/actions';
 import { useUi } from '@/store/ui';
 import { colors, fonts, radius } from '@/theme';
@@ -26,15 +26,42 @@ const CONTACT_EMAIL = process.env.EXPO_PUBLIC_CONTACT_EMAIL ?? '';
 // 날짜가 지나 pausedUntil이 지났으면 꺼진 것으로 보인다.
 const readSettings = (repo: Repo) => {
   const settings = repo.getSettings();
-  return { settings, muted: repo.mutedPlaces(), paused: Date.now() < settings.pausedUntil };
+  const paused = Date.now() < settings.pausedUntil;
+  return { settings, muted: repo.mutedPlaces(), paused, resumeText: paused ? resumeText(settings.pausedUntil) : '' };
 };
+
+// 켠 시점 기기 시간대의 다음 날 0시까지 끈다. 그 뒤 시간대를 바꿔서 지금 시간대로 0시가 아니면 실제로 켜지는 시각을 보여 준다.
+function resumeText(until: number): string {
+  const d = new Date(until);
+  const min = d.getHours() * 60 + d.getMinutes();
+  return min === 0 ? '내일 0시에 다시 켜져요' : `${formatClock(min)}에 다시 켜져요`;
+}
 
 /** 설정 탭(spec.md §5-11). 토글은 움직이지 않고 바로 바뀐다. */
 export default function SettingsScreen() {
-  const { settings, muted, paused } = useRepoQuery(readSettings);
+  const { settings, muted, paused, resumeText: resumeLabel } = useRepoQuery(readSettings);
   const tabInset = useTabBarInset();
   const showToast = useUi((s) => s.showToast);
+  const bumpData = useUi((s) => s.bumpData);
   const [windowOpen, setWindowOpen] = useState(false);
+
+  // 켜 둔 채 이 화면을 보고 있다가 다시 켜지는 시각이 지나면 다시 읽어 꺼진 것으로 보이게 한다.
+  // 잠금 등으로 타이머가 늦으면 앱이 앞으로 돌아올 때 확인한다.
+  const { pausedUntil } = settings;
+  useEffect(() => {
+    if (!paused) return;
+    const check = () => {
+      if (Date.now() >= pausedUntil) bumpData();
+    };
+    const timer = setTimeout(check, pausedUntil - Date.now() + 1000);
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') check();
+    });
+    return () => {
+      clearTimeout(timer);
+      sub.remove();
+    };
+  }, [paused, pausedUntil, bumpData]);
 
   const set = <K extends keyof Settings>(key: K, value: Settings[K], sync: boolean) => {
     getRepo().setSetting(key, value);
@@ -96,7 +123,7 @@ export default function SettingsScreen() {
           />
           {paused ? (
             <Text variant="caption" color={colors.sub}>
-              내일 0시에 다시 켜져요
+              {resumeLabel}
             </Text>
           ) : null}
         </Section>
