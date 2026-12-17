@@ -1,18 +1,13 @@
-import { mkdir, readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import sharp from 'sharp';
-import { artwork, feature, scenes } from './screens.mjs';
+import { scenes } from './screens.mjs';
 
 const source = dirname(fileURLToPath(import.meta.url));
 export const store = resolve(source, '..');
 const origin = 'http://ping-artwork.test';
-const appImages = resolve(store, '../app/assets/images');
-const platforms = [
-  { id: 'ios', width: 440, height: 956, scale: 3 },
-  { id: 'android', width: 450, height: 800, scale: 2.4 },
-];
 const mime = { '.css': 'text/css', '.js': 'application/javascript', '.png': 'image/png', '.ttf': 'font/ttf' };
 
 export function launchBrowser() {
@@ -25,35 +20,19 @@ async function main() {
   const browser = await launchBrowser();
   try {
     await renderScreenshots(browser);
-    const { renderCreativeStills } = await import('./render-video.mjs');
-    await renderCreativeStills(browser);
   } finally {
     await browser.close();
   }
 }
 
 async function renderScreenshots(browser) {
-  const files = [];
-  for (const platform of platforms) {
-    await mkdir(resolve(store, platform.id), { recursive: true });
-    const page = await openPage(browser, platform.width, platform.height, platform.scale);
-    for (const scene of scenes) {
-      const file = resolve(store, platform.id, `${scene.id}.png`);
-      await render(page, artwork(scene, platform.id), file,
-        Math.round(platform.width * platform.scale), Math.round(platform.height * platform.scale));
-      files.push(file);
-    }
-    await page.context().close();
-  }
+  const { renderPanorama } = await import('./render-panorama.mjs');
+  const iosFiles = await renderPanorama(browser);
 
+  const androidFiles = scenes.map(({ id }) => resolve(store, 'android', `${id}.png`));
   const graphic = resolve(store, 'android/feature-graphic.png');
-  const page = await openPage(browser, 1024, 500, 1);
-  await render(page, feature, graphic, 1024, 500);
   const appIcon = resolve(store, 'android/app-icon.png');
-  await sharp(resolve(appImages, 'icon.png')).resize(512, 512).ensureAlpha().png().toFile(appIcon);
-  await checkSize(appIcon, 512, 512);
-  if ((await sharp(appIcon).metadata()).size > 1024 * 1024) throw new Error('Play icon exceeds 1 MB');
-  await contactSheet(browser, files, graphic, appIcon);
+  await contactSheet(browser, iosFiles, androidFiles, graphic, appIcon);
 }
 
 export async function openPage(browser, width, height, deviceScaleFactor) {
@@ -89,13 +68,6 @@ export async function preparePage(page, markup) {
   });
 }
 
-async function render(page, markup, file, width, height) {
-  await preparePage(page, markup);
-  const pixels = await page.screenshot({ animations: 'disabled', scale: 'device' });
-  await sharp(pixels).removeAlpha().png().toFile(file);
-  await checkSize(file, width, height, { opaque: true });
-}
-
 export async function checkSize(file, width, height, { opaque = false } = {}) {
   const metadata = await sharp(file).metadata();
   if (metadata.width !== width || metadata.height !== height || metadata.format !== 'png') {
@@ -104,9 +76,9 @@ export async function checkSize(file, width, height, { opaque = false } = {}) {
   if (opaque && metadata.hasAlpha) throw new Error(`Unexpected alpha channel in ${file}`);
 }
 
-async function contactSheet(browser, screens, graphic, appIcon) {
+async function contactSheet(browser, iosFiles, androidFiles, graphic, appIcon) {
   const width = 1500;
-  const height = 1660;
+  const height = 1900;
   const page = await openPage(browser, width, height, 1);
   const image = (path, width) => `<img src="/store/${path.slice(store.length + 1)}" width="${width}" style="outline:1px solid #343b43" alt="">`;
   const row = (label, paths) => `<section><h2>${label}</h2><div class="preview-row">
@@ -118,15 +90,24 @@ async function contactSheet(browser, screens, graphic, appIcon) {
     <style>
       section{margin-top:20px}section h2{font:700 18px Space;color:var(--sub);margin-bottom:10px}
       .preview-row{display:flex;align-items:flex-start;justify-content:space-between}
-      .preview-pair{display:flex;outline:1px solid #343b43}
-      .preview-pair img{outline:none!important}
+      .preview-pair{display:flex;width:fit-content;outline:1px solid #343b43}
+      .preview-pair img{display:block;flex:none;outline:none!important}
     </style>
-    ${row('App Store · iPhone 6.9″', screens.slice(0, 5))}
-    ${row('Google Play · Phone', screens.slice(5))}
+    <section><h2>App Store · iPhone 6.9″</h2><div class="preview-pair">
+      ${iosFiles.map((path) => image(path, 346)).join('')}
+    </div></section>
+    ${row('Google Play · Phone', androidFiles)}
     <section><h2>Google Play · Feature graphic &amp; app icon</h2>
     <div style="display:flex;gap:30px;align-items:center">${image(graphic, 880)}${image(appIcon, 200)}</div></section>
   </main>`;
-  await render(page, markup, resolve(store, 'contact-sheet.png'), width, height);
+  await preparePage(page, markup);
+  const fits = await page.locator('main').evaluate((main) =>
+    main.scrollWidth <= window.innerWidth && main.getBoundingClientRect().bottom <= window.innerHeight);
+  if (!fits) throw new Error('Contact sheet exceeds its viewport');
+  const file = resolve(store, 'contact-sheet.png');
+  const pixels = await page.screenshot({ animations: 'disabled', scale: 'device' });
+  await sharp(pixels).removeAlpha().png().toFile(file);
+  await checkSize(file, width, height, { opaque: true });
   await page.context().close();
 }
 
