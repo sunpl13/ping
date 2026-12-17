@@ -15,6 +15,7 @@ const brand = (name: string, items: string[]): Brand => ({
   name,
   normName: name,
   createdAt: 0,
+  place: null,
   allDoneAt: null,
   items: items.map((n, i) => ({ id: i, brandId: 0, name: n, photoUri: null, checkedAt: null })),
 });
