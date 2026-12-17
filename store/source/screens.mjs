@@ -143,6 +143,6 @@ export function artwork(scene, platform) {
 }
 
 export const feature = `<main class="feature"><div class="rings"></div>
-  <header>${wordmark}<h1>지나가다<br><span class="accent">잊지 않게</span></h1><p>매장 근처에서 장보기 알림</p></header>
+  <header>${wordmark}<h1>사고 싶은 게<br><span class="accent">생긴 순간, 핑</span></h1><p>매장 근처에서 장보기 알림</p></header>
   <img src="${assets}icon.png" alt="Ping">
 </main>`;
