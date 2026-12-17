@@ -48,7 +48,8 @@ export async function updatePlaceCache(
   const brands = repo.activeBrands();
   const norms = brands.map((b) => b.normName);
   const asked = brands.filter((b) => !b.place);
-  if (!asked.length) return { source: 'cache', failedBrands: [], norms };
+  // 서버에 물을 브랜드가 없으면 캐시로 대신한 것이 없다. 'cache'로 돌려주면 오프라인으로 오해한다.
+  if (!asked.length) return { source: 'server', failedBrands: [], norms };
   const askedNorms = asked.map((b) => b.normName);
   try {
     const res = await deps.fetchNearby(

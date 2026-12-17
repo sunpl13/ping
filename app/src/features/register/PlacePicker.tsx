@@ -37,16 +37,17 @@ export function PlacePicker({
   const [refocus, setRefocus] = useState(false);
   const q = query.trim();
 
+  const run = (text: string) =>
+    search(text, useLocationStore.getState().me)
+      .then((r) => {
+        if (!r.stale) setFound({ q: text, places: r.value });
+      })
+      .catch(() => setFound({ q: text, places: null }));
+
   // 입력을 멈추고 350ms 뒤에 검색한다. 늦게 온 옛 결과는 버린다.
   useEffect(() => {
     if (!q) return;
-    const timer = setTimeout(() => {
-      search(q, useLocationStore.getState().me)
-        .then((r) => {
-          if (!r.stale) setFound({ q, places: r.value });
-        })
-        .catch(() => setFound({ q, places: null }));
-    }, 350);
+    const timer = setTimeout(() => run(q), 350);
     return () => clearTimeout(timer);
   }, [q]);
 
@@ -158,6 +159,8 @@ export function PlacePicker({
         <TextInput
           value={query}
           onChangeText={setQuery}
+          // 검색에 실패했을 때 검색어를 고치지 않고도 바로 다시 찾는다
+          onSubmitEditing={() => q && run(q)}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           autoFocus={refocus}

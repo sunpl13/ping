@@ -116,7 +116,7 @@ describe('특정 장소', () => {
     pick(t);
     const out = await refreshRegions(me, t.deps);
     expect(t.calls).toHaveLength(0);
-    expect(out).toMatchObject({ status: 'ok', regions: 1, source: 'cache' });
+    expect(out).toMatchObject({ status: 'ok', regions: 1, source: 'server' });
     expect(t.started.at(-1)).toHaveLength(2); // 장소 + 갱신 영역
   });
 
