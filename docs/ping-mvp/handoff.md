@@ -1,6 +1,6 @@
 # Ping — 작업 인수인계 (다른 머신에서 이어 하기)
 
-> 갱신일 2026-12-17 · 배포 브랜치 `main` · 현재 단계: 1.0.0 출시 준비. App Store Connect에 문구·스크린샷 저장(심사 제출 전), `main`(`e9f2d02`)으로 iOS 로컬 빌드 후 TestFlight 업로드 진행 중. 현장 실측은 출퇴근길 사용으로 대신하는 중
+> 갱신일 2026-12-17 · 배포 브랜치 `main` · 현재 단계: 1.0.0 출시 준비. App Store Connect에 문구·스크린샷 저장(심사 제출 전), `main`(`e9f2d02`)으로 만든 iOS 1.0.0 (9)를 TestFlight에 올림. 현장 실측은 출퇴근길 사용으로 대신하는 중
 
 이 문서 하나만 읽으면 다른 머신에서 이어 할 수 있게 적었다. 계획은 [roadmap.md](roadmap.md), 실측 기록은 [trial-results.md](trial-results.md)에 있다.
 
@@ -13,7 +13,7 @@
 | 번들 ID | `app.pingnear.ping` (iOS·Android 같음). 회사 앱이 아니므로 `com.sooplive.*`는 쓰지 않는다 |
 | EAS 계정 | `overall`은 회사 조직이 아니라 개인 Expo 계정의 사용자 이름이다. 그대로 쓰기로 함(2026-12-14) |
 | 앱 이름·아이콘 | "Ping", B안 라임 책갈피. iOS는 `app/assets/expo.icon`, Android는 adaptive icon |
-| iOS 출시 빌드 | production 프로필, EAS 원격 빌드 번호. 2026-12-17 로컬 빌드(`--local`) 시작 시 7 → 8로 올랐다. TestFlight 업로드 결과는 §3-3 |
+| iOS 출시 빌드 | production 프로필, EAS 원격 빌드 번호. 2026-12-17 로컬 빌드는 실패한 첫 시도에서 8, 성공한 재시도에서 9가 됐다. TestFlight에는 1.0.0 (9)가 있다(§3-3) |
 | 스토어 | App Store Connect 1.0.0에 이름·부제·설명·스크린샷 저장, 심사 제출 전([store/listing.md](../../store/listing.md)). Google Play는 개발자 계정 확인이 끝나야 앱을 만들 수 있다 |
 | 개인정보 처리방침 | 2026-12-17 공지, 2026-12-24 시행. `gh-pages`에 게시함(`8f6775e`) |
 | iOS 시험판 빌드 | [a07db1cc](https://expo.dev/accounts/overall/projects/ping/builds/a07db1cc-26e8-4bc3-9c3a-b3b80a8b67de)(`main` `693c5f5`, 0.1.0 (1)). Firebase `internal` 그룹(3명)에 배포. ad hoc 서명이라 등록된 iPhone(7대)에만 설치된다. 테스터 기기가 들어 있는지는 확인 전 |
@@ -136,7 +136,7 @@ Codex(별도 Orca 세션)가 맡은 것: 핀 디자인, 앱 아이콘, 카카오
 | #22 | 개인정보 처리방침 공지 2026-12-17, 시행 2026-12-24 |
 | #23 | **재알림 간격을 브랜드 단위에서 지점 단위로**: 지하철로 목동을 지나며 받은 다이소 알림 때문에, 내린 고속터미널역 앞 다이소에서 하루 종일 울리지 않았다. 이제 1시간/하루 간격은 같은 지점에만 적용하고, 같은 브랜드의 다른 지점은 30분(`BRAND_GAP_MS`, 추정값) 뒤 다시 울린다. 새 테이블 `last_place_alert`(마이그레이션 4), 설정 제목 "같은 매장 다시 알림". spec §8 결정 기록 갱신 |
 
-- TestFlight(2026-12-17): `main` `e9f2d02`로 iOS 로컬 빌드. 첫 시도는 `pod install` 실패(§2 표), `pod repo update` 후 다시 빌드 중. 업로드 결과는 아래 §4에 적는다
+- TestFlight(2026-12-17): `main` `e9f2d02`로 iOS 로컬 빌드 1.0.0 (9). 첫 시도(8)는 `pod install` 실패(§2 표), `pod repo update` 후 성공. IPA 안 JS 번들에 #23 변경(`last_place_alert`)이 들어 있는 것을 확인하고 `eas submit`으로 업로드([제출 기록](https://expo.dev/accounts/overall/projects/ping/submissions/7b96a65b-880b-4705-94bc-4ada23229a4d)). Apple 처리 완료와 테스터 배포는 App Store Connect에서 확인
 - `expo doctor`가 SDK 기대 버전보다 낮은 패키지 7개를 경고한다(`expo` 58.1.3 → ~58.1.4, `@expo/ui`, `expo-notifications`, `expo-router`, `expo-task-manager`, `react-native-worklets`, `jest-expo`). 빌드를 막지는 않는다
 
 ### 알아 둘 함정
@@ -146,7 +146,7 @@ Codex(별도 Orca 세션)가 맡은 것: 핀 디자인, 앱 아이콘, 카카오
 
 ## 4. 다음 할 일
 
-0. **TestFlight 빌드로 기기 확인(2026-12-17 빌드)**: 다른 지점 30분 뒤 재알림(#23), "샀어요"(#17, 앱 종료 상태 포함), 특정 장소 등록과 알림(#21), 중복 알림이 사라졌는지(#14), 설정 선택 칸 움직임(#18)
+0. **TestFlight 1.0.0 (9)로 기기 확인**: 다른 지점 30분 뒤 재알림(#23), "샀어요"(#17, 앱 종료 상태 포함), 특정 장소 등록과 알림(#21), 중복 알림이 사라졌는지(#14), 설정 선택 칸 움직임(#18)
    - **#21 머지 뒤 할 일(각각 승인 필요)**: `supabase functions deploy place-search`·`nearby-places`, 운영 DB `public.cells` 비우기(새 카테고리 규칙 바로 적용), "편의점"·"철물점" 실데이터 확인. 배포했는지 확인하지 못했다
    - **App Store 심사 제출**, Google Play 개발자 계정 확인
 1. **iPhone에서 시험판 확인**: 아이콘이 라임 책갈피인지, 지도와 다이소 핀이 뜨는지(새 번들 ID로 네이버 인증 통과), 위치 권한 "항상"
