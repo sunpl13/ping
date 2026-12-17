@@ -145,7 +145,7 @@ export default function SettingsScreen() {
           </Text>
         </Section>
 
-        <Section title="같은 브랜드 다시 알림">
+        <Section title="같은 매장 다시 알림">
           <Segmented
             options={[
               { label: '1시간 뒤', value: 'hour' as const },
@@ -154,6 +154,9 @@ export default function SettingsScreen() {
             value={settings.cooldown}
             onChange={(v) => set('cooldown', v, false)}
           />
+          <Text variant="caption" color={colors.sub}>
+            같은 브랜드의 다른 매장은 30분 뒤부터 다시 알려 드려요.
+          </Text>
         </Section>
 
         <Section title="알림 시간대">

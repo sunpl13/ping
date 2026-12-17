@@ -193,8 +193,19 @@ describe('handleRegionEvent', () => {
     expect(t.repo.listAlerts(noon.getTime())).toHaveLength(1);
 
     expect(handleRegionEvent('place:d1', true, later(t.deps))).toEqual({ kind: 'ignored', reason: 'cooldown' });
-    // 묶여서 함께 울린 올리브영도 오늘은 다시 안 울린다
+    // 묶여서 함께 울린 올리브영 지점도 오늘은 다시 안 울린다
     expect(handleRegionEvent('place:o1', true, later(t.deps))).toEqual({ kind: 'ignored', reason: 'cooldown' });
+  });
+
+  it('같은 날이어도 같은 브랜드의 다른 지점은 30분 뒤에 울린다(지나가다 받은 알림이 하루를 막지 않게)', async () => {
+    const t = setup();
+    await refreshRegions(me, t.deps);
+    const first = handleRegionEvent('place:d1', true, later(t.deps));
+    if (first.kind === 'notify') first.commit();
+    const at = (min: number) => ({ ...t.deps, now: () => new Date(later(t.deps).now().getTime() + min * 60 * 1000) });
+    expect(handleRegionEvent('place:d2', true, at(29))).toEqual({ kind: 'ignored', reason: 'cooldown' });
+    expect(handleRegionEvent('place:d2', true, at(30)).kind).toBe('notify');
+    expect(handleRegionEvent('place:d1', true, at(30))).toEqual({ kind: 'ignored', reason: 'cooldown' });
   });
 
   it('1시간 설정이면 1시간 뒤 다시 울린다', async () => {

@@ -1,4 +1,4 @@
-import { cooldownPassed, inWindow, shouldNotify } from '@/geofence/gate';
+import { BRAND_GAP_MS, cooldownPassed, inWindow, shouldNotify } from '@/geofence/gate';
 import { pauseUntilTomorrow } from '@/lib/settings';
 
 const at = (h: number, m = 0, d = 11) => new Date(2026, 11, d, h, m);
@@ -47,6 +47,7 @@ describe('shouldNotify', () => {
     now: at(12),
     settings: { cooldown: 'day' as const, windowStartMin: 480, windowEndMin: 1320, pausedUntil: 0 },
     lastAlerts: new Map<string, number>(),
+    lastPlaceAlerts: new Map<string, number>(),
     mutedPlaceIds: new Set<string>(),
     activeBrandNorms: new Set(['다이소']),
   };
@@ -61,11 +62,27 @@ describe('shouldNotify', () => {
   it('다른 지점은 여전히 통과', () =>
     expect(shouldNotify('p2', '다이소', { ...base, mutedPlaceIds: new Set(['p1']) })).toEqual({ ok: true }));
   it('다 산 브랜드', () => expect(shouldNotify('p1', '올리브영', base)).toEqual({ ok: false, reason: 'done' }));
-  it('오늘 이미 울림', () =>
-    expect(shouldNotify('p1', '다이소', { ...base, lastAlerts: new Map([['다이소', at(9).getTime()]]) })).toEqual({
+  it('같은 지점이 오늘 이미 울림', () =>
+    expect(
+      shouldNotify('p1', '다이소', {
+        ...base,
+        lastAlerts: new Map([['다이소', at(9).getTime()]]),
+        lastPlaceAlerts: new Map([['p1', at(9).getTime()]]),
+      }),
+    ).toEqual({ ok: false, reason: 'cooldown' }));
+  it('같은 브랜드 다른 지점: 30분 안에는 막고, 30분이 지나면 같은 날이어도 울린다', () => {
+    const last = at(11, 30).getTime();
+    const g = { ...base, lastAlerts: new Map([['다이소', last]]), lastPlaceAlerts: new Map([['p1', last]]) };
+    expect(shouldNotify('p2', '다이소', { ...g, now: new Date(last + BRAND_GAP_MS - 1) })).toEqual({
       ok: false,
       reason: 'cooldown',
-    }));
+    });
+    expect(shouldNotify('p2', '다이소', { ...g, now: new Date(last + BRAND_GAP_MS) })).toEqual({ ok: true });
+    expect(shouldNotify('p1', '다이소', { ...g, now: new Date(last + BRAND_GAP_MS) })).toEqual({
+      ok: false,
+      reason: 'cooldown',
+    });
+  });
   it('오늘은 알림 끄기: 다음 날 0시 전까지는 울리지 않고, 0시부터 다시 울린다', () => {
     const settings = { ...base.settings, pausedUntil: pauseUntilTomorrow(at(9)) };
     expect(shouldNotify('p1', '다이소', { ...base, settings })).toEqual({ ok: false, reason: 'paused' });

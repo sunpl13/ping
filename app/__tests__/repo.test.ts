@@ -131,6 +131,7 @@ describe('repo: 설정·알림·데이터 지우기', () => {
     repo.recordAlert(e, T - 1 * day);
     expect(repo.listAlerts(T)).toHaveLength(1);
     expect(repo.lastAlerts().get('다이소')).toBe(T - day);
+    expect(repo.lastPlaceAlerts().get('p')).toBe(T - day);
     repo.purgeOldAlerts(T);
     expect(repo.listAlerts(T + 100 * day)).toHaveLength(0);
   });
