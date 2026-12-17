@@ -106,6 +106,7 @@ describe('특정 장소', () => {
     pick(t);
     await refreshRegions(me, t.deps);
     expect(t.calls.at(-1)).not.toContain('대성철물');
+    expect([...t.calls.at(-1)!].sort()).toEqual(['다이소', '올리브영']);
     expect(has9(t)).toBe(true);
   });
 
@@ -123,6 +124,7 @@ describe('특정 장소', () => {
     const t = setup();
     pick(t);
     await refreshRegions(me, t.deps);
+    expect(has9(t)).toBe(true);
     t.repo.deleteBrands([t.repo.listBrands().find((x) => x.place)!.id]);
     await refreshRegions(me, t.deps);
     expect(has9(t)).toBe(false);
