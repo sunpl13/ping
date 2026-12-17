@@ -147,3 +147,43 @@ describe('repo: 설정·알림·데이터 지우기', () => {
     expect(repo.getSettings().onboarded).toBe(true);
   });
 });
+
+const P = { kakaoId: '555', name: '대성철물', category: '가정,생활 > 철물점', roadAddress: '서울 가상로 1', lat: 37.5, lng: 127 };
+describe('repo: 특정 장소', () => {
+  it('장소 한 곳짜리 브랜드로 저장하고 캐시에 그 한 곳을 넣는다', () => {
+    const repo = memoryRepo();
+    const { brandId } = repo.addPlaceWithItems(P, [{ name: '실리콘' }], T);
+    const b = repo.getBrand(brandId)!;
+    expect(b.name).toBe('대성철물');
+    expect(b.normName).toBe('place:555');
+    expect(b.place).toEqual(P);
+    expect(repo.placesForBrands(['place:555'])).toEqual([
+      { id: 'kakao:555', brandNorm: 'place:555', name: '대성철물', category: P.category, phone: null, roadAddress: P.roadAddress, lat: 37.5, lng: 127 },
+    ]);
+    expect(repo.recentBrands()).not.toContain('대성철물');
+  });
+  it('같은 장소를 다시 등록하면 품목이 합쳐진다', () => {
+    const repo = memoryRepo();
+    const a = repo.addPlaceWithItems(P, [{ name: '실리콘' }], T);
+    expect(repo.addPlaceWithItems(P, [{ name: '못' }], T + 1)).toEqual({ brandId: a.brandId, merged: true });
+    expect(repo.getBrand(a.brandId)!.items.map((i) => i.name)).toEqual(['실리콘', '못']);
+  });
+  it('같은 이름의 근처 브랜드와 따로 산다', () => {
+    const repo = memoryRepo();
+    repo.addBrandWithItems('대성철물', [{ name: 'a' }], T);
+    repo.addPlaceWithItems(P, [{ name: 'b' }], T);
+    expect(repo.listBrands()).toHaveLength(2);
+  });
+  it('캐시가 비어도 restoreFixedPlaces가 다시 채운다', () => {
+    const repo = memoryRepo();
+    repo.addPlaceWithItems(P, [{ name: 'a' }], T);
+    repo.replacePlaces(['place:555'], [], T); // 캐시만 지운 상황
+    repo.restoreFixedPlaces(T + 1);
+    expect(repo.placesForBrands(['place:555'])).toHaveLength(1);
+  });
+  it('근처 브랜드의 place는 null', () => {
+    const repo = memoryRepo();
+    const { brandId } = repo.addBrandWithItems('다이소', [{ name: 'a' }], T);
+    expect(repo.getBrand(brandId)!.place).toBeNull();
+  });
+});

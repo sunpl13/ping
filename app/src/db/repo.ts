@@ -14,6 +14,19 @@ export interface Item {
   checkedAt: number | null;
 }
 
+/** 사용자가 검색해서 고른 특정 장소(카카오 장소 한 곳) */
+export interface PickedPlace {
+  kakaoId: string;
+  name: string;
+  category: string | null;
+  roadAddress: string | null;
+  lat: number;
+  lng: number;
+}
+
+/** 특정 장소 브랜드의 정규화 이름. 근처 브랜드 이름과 겹치지 않는다. */
+export const placeNorm = (kakaoId: string) => `place:${kakaoId}`;
+
 export interface Brand {
   id: number;
   name: string;
@@ -21,6 +34,8 @@ export interface Brand {
   createdAt: number;
   allDoneAt: number | null;
   items: Item[];
+  /** 특정 장소 브랜드면 그 장소, 근처 브랜드면 null */
+  place: PickedPlace | null;
 }
 
 export interface CachedPlace {
@@ -51,7 +66,18 @@ export interface MutedPlace {
   mutedAt: number;
 }
 
-type BrandRow = { id: number; name: string; norm_name: string; created_at: number; all_done_at: number | null };
+type BrandRow = {
+  id: number;
+  name: string;
+  norm_name: string;
+  created_at: number;
+  all_done_at: number | null;
+  place_id: string | null;
+  place_lat: number | null;
+  place_lng: number | null;
+  place_category: string | null;
+  place_road_address: string | null;
+};
 type ItemRow = { id: number; brand_id: number; name: string; photo_uri: string | null; checked_at: number | null };
 type PlaceRow = {
   id: string;
@@ -98,6 +124,17 @@ export function createRepo(db: Db) {
       createdAt: b.created_at,
       allDoneAt: b.all_done_at,
       items: items.filter((i) => i.brand_id === b.id).map(toItem),
+      place:
+        b.place_id != null && b.place_lat != null && b.place_lng != null
+          ? {
+              kakaoId: b.place_id,
+              name: b.name,
+              category: b.place_category,
+              roadAddress: b.place_road_address,
+              lat: b.place_lat,
+              lng: b.place_lng,
+            }
+          : null,
     }));
   }
 
@@ -120,6 +157,68 @@ export function createRepo(db: Db) {
     db.run(
       `DELETE FROM recent_brands WHERE name NOT IN (SELECT name FROM recent_brands ORDER BY used_at DESC, rowid DESC LIMIT ${RECENT_BRANDS_MAX})`,
     );
+  }
+
+  function putPlaceCache(p: PickedPlace, now: number) {
+    db.run(
+      `INSERT OR REPLACE INTO places_cache (id, brand_norm, name, category, phone, road_address, lat, lng, fetched_at)
+       VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?)`,
+      `kakao:${p.kakaoId}`,
+      placeNorm(p.kakaoId),
+      p.name,
+      p.category,
+      p.roadAddress,
+      p.lat,
+      p.lng,
+      now,
+    );
+  }
+
+  /** 브랜드 저장 공통 흐름: 같은 norm이면 합치고, 품목을 넣고, 다 산 여부를 갱신한다. afterSave는 같은 트랜잭션에서 돈다. */
+  function saveBrand(
+    name: string,
+    norm: string,
+    place: PickedPlace | null,
+    items: { name: string; photoUri?: string | null }[],
+    now: number,
+    afterSave: () => void,
+  ) {
+    const clean = items.map((i) => ({ ...i, name: i.name.trim() })).filter((i) => i.name);
+    if (!clean.length) throw new Error('item_required');
+    let brandId = 0;
+    let merged = false;
+    db.tx(() => {
+      const existing = db.first<{ id: number }>('SELECT id FROM brands WHERE norm_name = ?', norm);
+      if (existing) {
+        brandId = existing.id;
+        merged = true;
+      } else {
+        brandId = db.run(
+          `INSERT INTO brands (name, norm_name, created_at, place_id, place_lat, place_lng, place_category, place_road_address)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          name,
+          norm,
+          now,
+          place?.kakaoId ?? null,
+          place?.lat ?? null,
+          place?.lng ?? null,
+          place?.category ?? null,
+          place?.roadAddress ?? null,
+        ).lastInsertRowId;
+      }
+      clean.forEach((i, idx) => {
+        db.run(
+          'INSERT INTO items (brand_id, name, photo_uri, created_at) VALUES (?, ?, ?, ?)',
+          brandId,
+          i.name,
+          i.photoUri ?? null,
+          now + idx,
+        );
+      });
+      refreshDone(brandId, now);
+      afterSave();
+    });
+    return { brandId, merged };
   }
 
   return {
@@ -156,37 +255,30 @@ export function createRepo(db: Db) {
     addBrandWithItems(rawName: string, items: { name: string; photoUri?: string | null }[], now: number) {
       const name = rawName.trim();
       const norm = normalizeBrand(name);
-      const clean = items.map((i) => ({ ...i, name: i.name.trim() })).filter((i) => i.name);
       if (!norm) throw new Error('brand_required');
-      if (!clean.length) throw new Error('item_required');
-      let brandId = 0;
-      let merged = false;
+      return saveBrand(name, norm, null, items, now, () => touchRecent(name, now));
+    },
+    /**
+     * 특정 장소를 장소 한 곳짜리 브랜드로 저장한다(norm_name = place:<kakaoId>). 같은 장소면 품목을 합친다.
+     * 그 한 곳을 places_cache에 직접 넣어 지오펜스·알림·지도가 기존 코드를 그대로 쓴다. 최근 브랜드에는 넣지 않는다.
+     */
+    addPlaceWithItems(place: PickedPlace, items: { name: string; photoUri?: string | null }[], now: number) {
+      // 호출하는 쪽이 distanceM 같은 필드를 더 얹어 보내도 장소 필드만 저장한다.
+      const p: PickedPlace = {
+        kakaoId: place.kakaoId,
+        name: place.name,
+        category: place.category,
+        roadAddress: place.roadAddress,
+        lat: place.lat,
+        lng: place.lng,
+      };
+      return saveBrand(p.name, placeNorm(p.kakaoId), p, items, now, () => putPlaceCache(p, now));
+    },
+    /** 특정 장소 브랜드의 캐시 행을 다시 채운다(서버 응답으로 캐시가 바뀌거나 지워진 뒤). */
+    restoreFixedPlaces(now: number) {
       db.tx(() => {
-        const existing = db.first<{ id: number }>('SELECT id FROM brands WHERE norm_name = ?', norm);
-        if (existing) {
-          brandId = existing.id;
-          merged = true;
-        } else {
-          brandId = db.run(
-            'INSERT INTO brands (name, norm_name, created_at) VALUES (?, ?, ?)',
-            name,
-            norm,
-            now,
-          ).lastInsertRowId;
-        }
-        clean.forEach((i, idx) => {
-          db.run(
-            'INSERT INTO items (brand_id, name, photo_uri, created_at) VALUES (?, ?, ?, ?)',
-            brandId,
-            i.name,
-            i.photoUri ?? null,
-            now + idx,
-          );
-        });
-        refreshDone(brandId, now);
-        touchRecent(name, now);
+        for (const b of loadBrands('WHERE place_id IS NOT NULL')) if (b.place) putPlaceCache(b.place, now);
       });
-      return { brandId, merged };
     },
     addItem(brandId: number, name: string, now: number, photoUri: string | null = null) {
       const n = name.trim();

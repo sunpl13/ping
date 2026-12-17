@@ -6,3 +6,6 @@ verify_jwt = true
 
 [functions.brand-request]
 verify_jwt = true
+
+[functions.place-search]
+verify_jwt = true

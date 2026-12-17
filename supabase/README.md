@@ -5,6 +5,7 @@
 | 함수 | 입력 | 출력 |
 |---|---|---|
 | `nearby-places` | `{ cell: "<geohash 6자리>", brands: ["다이소"] }` | `{ cell, places: [...], failed: [...] }` |
+| `place-search` | `{ query: "철물점", cell?: "<geohash 6자리>" }` | `{ places: [...] }` (저장 안 함) |
 | `brand-request` | `{ name: "노브랜드" }` | 204 |
 
 - 앱은 정확한 좌표를 보내지 않고 셀 ID만 보낸다. 함수는 요청 본문을 로그에 남기지 않는다.
@@ -22,6 +23,7 @@ supabase db push --remote
 supabase secrets set KAKAO_REST_KEY=<카카오 REST 키>   # 레포에 적지 않는다
 supabase functions deploy nearby-places
 supabase functions deploy brand-request
+supabase functions deploy place-search
 ```
 
 `verify_jwt = true`라서 앱은 `Authorization: Bearer <anon 키>`를 붙여 부른다. 새 publishable 키(JWT 아님)를 쓰면 `verify_jwt`를 끄고 함수 안에서 `apikey`를 검사해야 한다 [미확인].
@@ -35,5 +37,5 @@ npm run test:server   # 레포 루트에서. Node 24 필요
 카카오는 `tests/fixtures/`의 가상 응답으로 대신한다. Edge Function 타입은 레포 루트에서 아래 명령으로 확인한다.
 
 ```bash
-deno check --no-lock --node-modules-dir=none supabase/functions/nearby-places/index.ts supabase/functions/brand-request/index.ts
+deno check --no-lock --node-modules-dir=none supabase/functions/nearby-places/index.ts supabase/functions/brand-request/index.ts supabase/functions/place-search/index.ts
 ```

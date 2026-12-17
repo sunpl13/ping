@@ -37,7 +37,7 @@ const MAX_PAGES = 3;
 const NARROW_RADIUS_M = 1000;
 
 // 브랜드 이름으로 검색해도 섞여 나오는 업종(예: "다이소 앞 주차장"). 실데이터를 보며 다듬는다.
-const EXCLUDED_GROUPS = new Set(['PK6', 'SW8', 'AG2', 'OL7']);
+export const EXCLUDED_GROUPS = new Set(['PK6', 'SW8', 'AG2', 'OL7']);
 const EXCLUDED_NAME_PARTS = ['주차장', '정류장', '출구', 'atm'];
 
 export function isBrandMatch(brandNorm: string, doc: KakaoDocument): boolean {
@@ -50,6 +50,8 @@ export function isBrandMatch(brandNorm: string, doc: KakaoDocument): boolean {
   if (lastCategory === brandNorm) return true;
   // 2) 분류가 같은 이름으로 시작하는 다른 브랜드면 거른다("이마트24", "이마트에브리데이").
   if (lastCategory.startsWith(brandNorm)) return false;
+  // 4) 분류 중간 단계가 브랜드와 같으면 통과한다("편의점 > GS25"에서 "편의점"으로 등록). 규칙 2가 먼저라 "이마트 > 이마트24"는 위에서 걸러진다.
+  if (doc.category_name.split('>').some((step) => normalizeBrand(step) === brandNorm)) return true;
   // 3) 분류에 브랜드가 없으면 이름으로 본다. 브랜드 뒤가 비었거나 "…점"이고 숫자로 시작하지 않아야 한다.
   if (!name.startsWith(brandNorm)) return false;
   const rest = name.slice(brandNorm.length);

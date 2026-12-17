@@ -52,7 +52,8 @@ export function MemoFront({
             <View style={{ flex: 1 }} />
             {row.nearest ? (
               <Text variant="caption" color={colors.sub}>
-                {branchName(row.nearest.place.name, row.brand.name)}{' '}
+                {/* 특정 장소는 브랜드 이름이 곧 장소 이름이라 거리만 보여 준다 */}
+                {row.brand.place ? null : `${branchName(row.nearest.place.name, row.brand.name)} `}
                 <Text variant="number" color={colors.lime} style={{ fontSize: 13 }}>
                   {formatDistance(row.nearest.d)}
                 </Text>

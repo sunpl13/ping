@@ -6,13 +6,18 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { getRepo } from '@/db';
 import { BrandPicker } from '@/features/register/BrandPicker';
 import { ItemRows, type Row } from '@/features/register/ItemRows';
+import { PlacePicker } from '@/features/register/PlacePicker';
 import { deletePhoto, pickPhoto } from '@/lib/photos';
+import type { SearchResult } from '@/places/api';
 import { dataChanged } from '@/store/actions';
 import { useUi } from '@/store/ui';
+import { colors, radius } from '@/theme';
 import { AdBanner } from '@/ui/ads';
 import { Button } from '@/ui/Button';
 import { haptic } from '@/ui/motion';
 import { Header } from '@/ui/Header';
+import { Segmented } from '@/ui/Segmented';
+import { Text } from '@/ui/text';
 
 let rowSeq = 0;
 const newRow = (): Row => ({ key: ++rowSeq, text: '', photoUri: null });
@@ -20,7 +25,10 @@ const newRow = (): Row => ({ key: ++rowSeq, text: '', photoUri: null });
 export default function Register() {
   const showToast = useUi((s) => s.showToast);
   const [recent] = useState(() => getRepo().recentBrands());
+  // 모드를 바꿔도 각 모드에서 입력한 값은 지우지 않는다
+  const [mode, setMode] = useState<'near' | 'place'>('near');
   const [brand, setBrand] = useState('');
+  const [picked, setPicked] = useState<SearchResult | null>(null);
   const [rows, setRows] = useState<Row[]>(() => [newRow()]);
   const [focused, setFocused] = useState<string | null>(null);
 
@@ -37,7 +45,8 @@ export default function Register() {
     [],
   );
 
-  const ready = brand.trim() !== '' && rows.some((r) => r.text.trim() !== '');
+  const name = mode === 'near' ? brand.trim() : (picked?.name ?? '');
+  const ready = name !== '' && rows.some((r) => r.text.trim() !== '');
 
   const addRow = () => {
     haptic.light();
@@ -81,12 +90,9 @@ export default function Register() {
 
   const save = () => {
     if (!ready) return;
-    const name = brand.trim();
-    getRepo().addBrandWithItems(
-      name,
-      rows.filter((r) => r.text.trim()).map((r) => ({ name: r.text, photoUri: r.photoUri })),
-      Date.now(),
-    );
+    const items = rows.filter((r) => r.text.trim()).map((r) => ({ name: r.text, photoUri: r.photoUri }));
+    if (mode === 'place' && picked) getRepo().addPlaceWithItems(picked, items, Date.now());
+    else getRepo().addBrandWithItems(name, items, Date.now());
     // 빈 줄에 붙인 사진은 지운다
     rows.filter((r) => !r.text.trim()).forEach((r) => deletePhoto(r.photoUri));
     savedRef.current = true;
@@ -102,7 +108,35 @@ export default function Register() {
         <ScrollView
           contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, gap: 24 }}
           keyboardShouldPersistTaps="handled">
-          <BrandPicker brand={brand} setBrand={setBrand} recent={recent} focused={focused} setFocused={setFocused} />
+          <View style={{ gap: 10 }}>
+            <Text variant="bodyBold" style={{ fontSize: 14 }} nativeID="brandLabel">
+              어디서 살까요?
+            </Text>
+            {/* 설정 화면과 달리 바탕색 위에 놓이므로 테두리로 칸을 보인다 */}
+            <View style={{ borderWidth: 1, borderColor: colors.line, borderRadius: radius.input, marginBottom: 2 }}>
+              <Segmented
+                options={[
+                  { label: '근처 아무 곳', value: 'near' as const },
+                  { label: '특정 장소', value: 'place' as const },
+                ]}
+                value={mode}
+                onChange={setMode}
+              />
+            </View>
+            {/* 숨긴 쪽도 그려 두어 모드를 오가도 검색어·결과가 남게 한다 */}
+            <View style={{ display: mode === 'near' ? 'flex' : 'none' }}>
+              <BrandPicker
+                brand={brand}
+                setBrand={setBrand}
+                recent={recent}
+                focused={focused}
+                setFocused={setFocused}
+              />
+            </View>
+            <View style={{ display: mode === 'place' ? 'flex' : 'none' }}>
+              <PlacePicker picked={picked} setPicked={setPicked} />
+            </View>
+          </View>
 
           {/* 두 입력 섹션 사이. 저장 버튼 바로 옆에 두면 잘못 누르기 쉬워서 옮겼다. */}
           <AdBanner placement="register" />

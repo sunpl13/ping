@@ -7,6 +7,7 @@ const brand = (id: number, name: string, checked: boolean[] = [false]): Brand =>
   normName: name,
   createdAt: id,
   allDoneAt: checked.every(Boolean) ? 1 : null,
+  place: null,
   items: checked.map((c, i) => ({
     id: id * 10 + i,
     brandId: id,
