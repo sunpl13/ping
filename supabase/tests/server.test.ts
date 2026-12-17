@@ -10,6 +10,7 @@ import { CELL_RE, decodeBounds, decodeCenter, encode } from '../functions/_share
 import { isBrandMatch, toPlaceRow, type KakaoDocument, type PlaceRow } from '../functions/_shared/kakao.ts';
 import { BadRequest, CELL_TTL_MS, handleNearby, type NearbyPlace, type PlaceStore } from '../functions/_shared/nearby.ts';
 import { normalizeBrand } from '../functions/_shared/normalize.ts';
+import { handlePlaceSearch } from '../functions/_shared/placeSearch.ts';
 
 const require = createRequire(import.meta.url);
 const ngeohash = require('../../app/node_modules/ngeohash') as { encode(lat: number, lng: number, p: number): string };
@@ -243,4 +244,35 @@ describe('parseBrandRequest', () => {
     assert.equal(parseBrandRequest({ name: '  ' }), null);
     assert.equal(parseBrandRequest(null), null);
   });
+});
+
+describe('handlePlaceSearch', () => {
+  const doc = (id: string, group: string, name = `가상철물${id}`): KakaoDocument => ({
+    id, place_name: name, category_name: '가정,생활 > 철물점', category_group_code: group, phone: '',
+    road_address_name: '서울 가상로 1', address_name: '', x: '127.0', y: '37.5',
+  });
+  const fake = (docs: unknown[]) => {
+    const urls: string[] = [];
+    return { urls, fetch: async (u: string) => { urls.push(u); return { ok: true, status: 200, json: async () => ({ documents: docs, meta: { is_end: true } }) }; } };
+  };
+  it('셀이 있으면 셀 중심·20km·거리순으로 한 페이지만 부른다', async () => {
+    const f = fake([doc('1', ''), doc('2', 'PK6')]);
+    const cell = encode(37.5665, 126.978);
+    const r = await handlePlaceSearch({ query: ' 철물점 ', cell }, { fetch: f.fetch, kakaoKey: 'k' });
+    assert.equal(f.urls.length, 1);
+    const q = new URL(f.urls[0]).searchParams;
+    assert.equal(q.get('query'), '철물점'); assert.equal(q.get('radius'), '20000'); assert.equal(q.get('sort'), 'distance'); assert.equal(q.get('size'), '15');
+    assert.deepEqual(r.places.map((p) => p.id), ['1']); // 주차장(PK6) 제외
+  });
+  it('셀이 없으면 좌표 없이 정확도순', async () => {
+    const f = fake([]);
+    await handlePlaceSearch({ query: '대성철물', cell: null }, { fetch: f.fetch, kakaoKey: 'k' });
+    const q = new URL(f.urls[0]).searchParams;
+    assert.equal(q.get('x'), null); assert.equal(q.get('sort'), 'accuracy');
+  });
+  for (const bad of [null, {}, { query: ' ' }, { query: 'x'.repeat(41) }, { query: 'a', cell: 'zzzzzz' }, { query: 'a', cell: 123 }]) {
+    it(`잘못된 입력 거부: ${JSON.stringify(bad)}`, async () => {
+      await assert.rejects(handlePlaceSearch(bad, { fetch: fake([]).fetch, kakaoKey: 'k' }), BadRequest);
+    });
+  }
 });
