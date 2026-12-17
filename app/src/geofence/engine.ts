@@ -43,16 +43,20 @@ export async function updatePlaceCache(
   deps: CacheDeps,
 ): Promise<{ source: 'server' | 'cache'; failedBrands: string[]; norms: string[] }> {
   const { repo } = deps;
+  // 특정 장소는 서버가 모른다. 캐시 행을 로컬에서 다시 채운다.
+  repo.restoreFixedPlaces(deps.now().getTime());
   const brands = repo.activeBrands();
   const norms = brands.map((b) => b.normName);
-  if (!brands.length) return { source: 'cache', failedBrands: [], norms };
+  const asked = brands.filter((b) => !b.place);
+  if (!asked.length) return { source: 'cache', failedBrands: [], norms };
+  const askedNorms = asked.map((b) => b.normName);
   try {
     const res = await deps.fetchNearby(
       me,
-      brands.map((b) => b.name),
+      asked.map((b) => b.name),
     );
     // 서버가 실패한 브랜드는 기존 캐시를 지우지 않는다.
-    const okNorms = norms.filter((n) => !res.failed.includes(n));
+    const okNorms = askedNorms.filter((n) => !res.failed.includes(n));
     repo.replacePlaces(
       okNorms,
       res.places
