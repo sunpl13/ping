@@ -52,6 +52,12 @@ export const CloseIcon = (p: Props) => (
     <Path d="m6 6 12 12M18 6 6 18" />
   </Svg>
 );
+export const SearchIcon = (p: Props) => (
+  <Svg {...base(p)}>
+    <Circle cx={11} cy={11} r={6.5} />
+    <Path d="m16 16 4 4" />
+  </Svg>
+);
 export const LocateIcon = (p: Props) => (
   <Svg {...base(p)}>
     <Circle cx={12} cy={12} r={6.5} />
