@@ -82,6 +82,7 @@ export async function searchPlaces(query: string, me: LatLng | null, fetchFn?: t
   let places: SearchPlace[];
   try {
     places = ((await res.json()) as { places: SearchPlace[] }).places;
+    if (!Array.isArray(places)) throw new PlacesUnavailable('bad_json');
   } catch {
     throw new PlacesUnavailable('bad_json');
   }

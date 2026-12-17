@@ -41,4 +41,9 @@ describe('searchPlaces', () => {
     const fetchFn = async () => new Response('boom', { status: 500 });
     await expect(searchPlaces('철물점', me, fetchFn as unknown as typeof fetch)).rejects.toBeInstanceOf(PlacesUnavailable);
   });
+
+  it.each([['places 없음', {}], ['places가 배열 아님', { places: 'x' }]])('200이어도 %s이면 PlacesUnavailable', async (_n, body) => {
+    const fetchFn = async () => new Response(JSON.stringify(body));
+    await expect(searchPlaces('철물점', me, fetchFn as unknown as typeof fetch)).rejects.toBeInstanceOf(PlacesUnavailable);
+  });
 });
