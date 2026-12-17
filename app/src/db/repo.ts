@@ -445,10 +445,19 @@ export function createRepo(db: Db) {
           .map((r) => [r.brand_norm, r.fired_at]),
       );
     },
+    lastPlaceAlerts(): Map<string, number> {
+      return new Map(
+        db
+          .all<{ place_id: string; fired_at: number }>('SELECT * FROM last_place_alert')
+          .map((r) => [r.place_id, r.fired_at]),
+      );
+    },
     recordAlert(
       e: {
         placeId: string;
         placeName: string;
+        /** 이번 알림에 묶여 함께 알린 지점들. 없으면 placeId 하나 */
+        placeIds?: string[];
         brandNorms: string[];
         brands: string;
         itemsSummary: string;
@@ -472,6 +481,13 @@ export function createRepo(db: Db) {
           db.run(
             'INSERT INTO last_alert (brand_norm, fired_at) VALUES (?, ?) ON CONFLICT(brand_norm) DO UPDATE SET fired_at = excluded.fired_at',
             b,
+            now,
+          );
+        }
+        for (const p of e.placeIds ?? [e.placeId]) {
+          db.run(
+            'INSERT INTO last_place_alert (place_id, fired_at) VALUES (?, ?) ON CONFLICT(place_id) DO UPDATE SET fired_at = excluded.fired_at',
+            p,
             now,
           );
         }
@@ -544,6 +560,7 @@ export function createRepo(db: Db) {
           'muted_places',
           'alert_log',
           'last_alert',
+          'last_place_alert',
           'sent_brand_requests',
         ]) {
           db.run(`DELETE FROM ${t}`);

@@ -83,6 +83,13 @@ const MIGRATIONS: (string | ((db: Db) => void))[] = [
       if (!cols.has(col)) db.exec(`ALTER TABLE brands ADD COLUMN ${col} ${type}`);
     }
   },
+  // 4: 재알림 간격을 지점 단위로 검사
+  `
+  CREATE TABLE IF NOT EXISTS last_place_alert (
+    place_id TEXT PRIMARY KEY,
+    fired_at INTEGER NOT NULL
+  );
+  `,
 ];
 
 export function migrate(db: Db): void {
