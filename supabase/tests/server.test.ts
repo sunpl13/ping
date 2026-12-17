@@ -70,6 +70,14 @@ describe('isBrandMatch', () => {
     assert.ok(isBrandMatch('약국', doc));
     assert.ok(!isBrandMatch('약국', { ...doc, place_name: '가상약국앞 편의점', category_name: '가정,생활 > 편의점' }));
   });
+  it('업종 이름 등록: 편의점은 분류 중간 단계로 통과', () => {
+    const doc: KakaoDocument = { ...docs[0], place_name: 'GS25 가상점', category_name: '가정,생활 > 편의점 > GS25' };
+    assert.ok(isBrandMatch('편의점', doc));
+    assert.ok(isBrandMatch('편의점', { ...doc, place_name: '가상편의점', category_name: '가정,생활 > 편의점' }));
+    assert.ok(!isBrandMatch('편의점', { ...doc, category_name: '가정,생활 > 슈퍼마켓', place_name: '가상마트' }));
+    // 규칙 2가 먼저: 마지막 단계가 "이마트24"면 중간에 "이마트"가 있어도 거른다
+    assert.ok(!isBrandMatch('이마트', { ...doc, place_name: '이마트24 가상점', category_name: '가정,생활 > 이마트 > 이마트24' }));
+  });
 });
 
 class MemoryStore implements PlaceStore {
