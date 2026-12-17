@@ -15,6 +15,18 @@
 - [Google Play 그래픽 이미지 · 1024×500](android/feature-graphic.png)
 - [Google Play 앱 아이콘 · 512×512](android/app-icon.png)
 
+## App Store 제품 페이지 헤더 및 검색 결과
+
+장보기 메모가 흐려졌다가 매장 근처 알림과 함께 다시 선명해집니다. 영상은 각각 10초, 30 fps이며 오디오 트랙 없이 반복 재생됩니다. 정지 이미지는 알림과 메모가 함께 보이는 장면입니다.
+
+| 게재 위치 | 크기 | 영상 | 정지 이미지 |
+| --- | --- | --- | --- |
+| 제품 페이지 헤더 | 3840×1646 | [MP4 · 2.46 MB](ios/creative-header.mp4) | [PNG](ios/creative-header.png) |
+| 검색 결과 | 3840×2560 | [MP4 · 3.71 MB](ios/creative-search.mp4) | [PNG](ios/creative-search.png) |
+| 공용 이미지 | 5244×2950 | — | [PNG](ios/creative-universal.png) |
+
+[안전 영역 모아보기 · 1600×1040](ios/creative-safe-area-preview.png)에서 정지 이미지 3종과 헤더의 주요 장면 6개를 확인할 수 있습니다.
+
 ## 다시 만들기
 
 Node.js 22 이상과 npm이 필요합니다. 저장소 루트에서 실행하세요.
@@ -28,10 +40,14 @@ npm run render
 
 이미 설치한 Chrome을 쓰려면 `CHROME_PATH`에 Chrome 실행 파일 경로를 지정하고 렌더링을 실행하세요. 위 명령의 PNG 출력 위치는 현재 디렉터리와 관계없이 `store/` 아래입니다. 아이콘과 지도 핀은 `app/assets/images/`에서 읽습니다.
 
+`store/source`에서 `npm run render:video`를 실행하면 영상 2개와 정지 이미지, 안전 영역 모아보기를 다시 만듭니다. libx264가 포함된 FFmpeg가 필요합니다. 실행 파일이 PATH에 없으면 `FFMPEG_PATH`로 지정하세요. 정지 이미지와 모아보기만 다시 만들려면 `npm run render:video -- --stills`를 실행하세요.
+
 - [screens.mjs](source/screens.mjs)에서 문구, 예시 품목과 앱 화면을 편집합니다.
 - [layout.css](source/layout.css)에서 두 플랫폼의 배치와 스타일을 편집합니다.
 - [maps.js](source/maps.js)에서 예시 지도를 편집합니다.
 - [render.mjs](source/render.mjs)에서 PNG와 모아보기를 출력하고 크기를 검사합니다.
+- [story.js](source/story.js)에서 영상의 동작과 타이밍을 편집합니다.
+- [render-video.mjs](source/render-video.mjs)에서 장면을 프레임 단위로 렌더링하고 MP4로 인코딩합니다.
 
 ## 화면 제작 기준
 

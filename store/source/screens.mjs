@@ -146,3 +146,53 @@ export const feature = `<main class="feature"><div class="rings"></div>
   <header>${wordmark}<h1>사고 싶은 게<br><span class="accent">생긴 순간, 핑</span></h1><p>매장 근처에서 장보기 알림</p></header>
   <img src="${assets}icon.png" alt="Ping">
 </main>`;
+
+export const creatives = [
+  { id: 'header', label: 'Product page header', width: 3840, height: 1646, safe: [1097, 493, 1646, 661] },
+  { id: 'search', label: 'Search results', width: 3840, height: 2560, safe: [836, 765, 2168, 1030] },
+  { id: 'universal', label: 'Universal', width: 5244, height: 2950, safe: [1921, 660, 1402, 962] },
+];
+
+
+export function creativeArtwork({ safe: [x, y, width, height] }) {
+  const scale = Math.min(width / 1600, height / 640);
+  const left = x + (width - 1600 * scale) / 2;
+  const top = y + (height - 640 * scale) / 2;
+  return `<main class="campaign creative">
+    <div class="story-stage" style="left:${left}px;top:${top}px;--scale:${scale}">
+      <canvas class="story-map" aria-hidden="true"></canvas>
+      <div class="story-location">
+        <i class="story-radius"></i><i class="story-pulse"></i><i class="story-pulse"></i>
+        <img src="${assets}pin-shopping-on@3x.png" alt="">
+        <b>하루마트</b>
+      </div>
+      <div class="story-walker" aria-label="내 위치"></div>
+      <article class="story-memo">
+        <h1>하루마트</h1>
+        <ul>${['우유', '달걀', '키친타월'].map((item) => `<li><i></i><span>${item}</span></li>`).join('')}</ul>
+      </article>
+      <aside class="story-notification">
+        <img src="${assets}icon.png" alt="">
+        <div><h2>하루마트 별빛점이 <br>100m 안에 있어요</h2>
+        <p>사려던 우유 외 2개, <br>지금 들러볼까요?</p></div>
+      </aside>
+    </div>
+  </main>`;
+}
+
+export function creativePreview(keyframes) {
+  const preview = ({ width, height, safe: [x, y, w, h] }, src, label) => `<figure>
+    <figcaption>${label}</figcaption>
+    <div class="creative-preview-image">
+      <img src="${src}" width="${width}" height="${height}" alt="">
+      <div class="creative-preview-safe" style="left:${x / width * 100}%;top:${y / height * 100}%;width:${w / width * 100}%;height:${h / height * 100}%"></div>
+    </div>
+  </figure>`;
+  return `<main class="creative-preview">
+    <h1>App Store creative · Poster safe areas</h1>
+    <div class="creative-preview-row">${creatives.map((creative) =>
+      preview(creative, `/store/ios/creative-${creative.id}.png`, `${creative.label} · ${creative.width} × ${creative.height}`)).join('')}</div>
+    <h2>Product page header · 10-second loop</h2>
+    <div class="creative-preview-row">${keyframes.map(({ src, label }) => preview(creatives[0], src, label)).join('')}</div>
+  </main>`;
+}

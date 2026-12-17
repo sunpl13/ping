@@ -6,23 +6,37 @@ import sharp from 'sharp';
 import { artwork, feature, scenes } from './screens.mjs';
 
 const source = dirname(fileURLToPath(import.meta.url));
-const store = resolve(source, '..');
+export const store = resolve(source, '..');
 const origin = 'http://ping-artwork.test';
 const appImages = resolve(store, '../app/assets/images');
 const platforms = [
   { id: 'ios', width: 440, height: 956, scale: 3 },
   { id: 'android', width: 450, height: 800, scale: 2.4 },
 ];
-const files = [];
 const mime = { '.css': 'text/css', '.js': 'application/javascript', '.png': 'image/png', '.ttf': 'font/ttf' };
 
-const browser = await chromium.launch(process.env.CHROME_PATH
-  ? { executablePath: process.env.CHROME_PATH }
-  : {});
-try {
+export function launchBrowser() {
+  return chromium.launch(process.env.CHROME_PATH
+    ? { executablePath: process.env.CHROME_PATH }
+    : {});
+}
+
+async function main() {
+  const browser = await launchBrowser();
+  try {
+    await renderScreenshots(browser);
+    const { renderCreativeStills } = await import('./render-video.mjs');
+    await renderCreativeStills(browser);
+  } finally {
+    await browser.close();
+  }
+}
+
+async function renderScreenshots(browser) {
+  const files = [];
   for (const platform of platforms) {
     await mkdir(resolve(store, platform.id), { recursive: true });
-    const page = await openPage(platform.width, platform.height, platform.scale);
+    const page = await openPage(browser, platform.width, platform.height, platform.scale);
     for (const scene of scenes) {
       const file = resolve(store, platform.id, `${scene.id}.png`);
       await render(page, artwork(scene, platform.id), file,
@@ -33,18 +47,16 @@ try {
   }
 
   const graphic = resolve(store, 'android/feature-graphic.png');
-  const page = await openPage(1024, 500, 1);
+  const page = await openPage(browser, 1024, 500, 1);
   await render(page, feature, graphic, 1024, 500);
   const appIcon = resolve(store, 'android/app-icon.png');
   await sharp(resolve(appImages, 'icon.png')).resize(512, 512).ensureAlpha().png().toFile(appIcon);
   await checkSize(appIcon, 512, 512);
   if ((await sharp(appIcon).metadata()).size > 1024 * 1024) throw new Error('Play icon exceeds 1 MB');
-  await contactSheet(files, graphic, appIcon);
-} finally {
-  await browser.close();
+  await contactSheet(browser, files, graphic, appIcon);
 }
 
-async function openPage(width, height, deviceScaleFactor) {
+export async function openPage(browser, width, height, deviceScaleFactor) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor });
   await page.route(`${origin}/**`, async (route) => {
     const pathname = new URL(route.request().url()).pathname;
@@ -59,7 +71,7 @@ async function openPage(width, height, deviceScaleFactor) {
   return page;
 }
 
-async function render(page, markup, file, width, height) {
+export async function preparePage(page, markup) {
   await page.locator('body').evaluate((body, html) => { body.innerHTML = html; }, markup);
   await page.evaluate(async () => {
     await Promise.all([
@@ -75,22 +87,27 @@ async function render(page, markup, file, width, height) {
       if (element.scrollWidth > element.clientWidth + 1) throw new Error('Horizontal overflow');
     }
   });
-  const pixels = await page.screenshot({ animations: 'disabled', scale: 'device' });
-  await sharp(pixels).removeAlpha().png().toFile(file);
-  await checkSize(file, width, height);
 }
 
-async function checkSize(file, width, height) {
+async function render(page, markup, file, width, height) {
+  await preparePage(page, markup);
+  const pixels = await page.screenshot({ animations: 'disabled', scale: 'device' });
+  await sharp(pixels).removeAlpha().png().toFile(file);
+  await checkSize(file, width, height, { opaque: true });
+}
+
+export async function checkSize(file, width, height, { opaque = false } = {}) {
   const metadata = await sharp(file).metadata();
   if (metadata.width !== width || metadata.height !== height || metadata.format !== 'png') {
     throw new Error(`Unexpected PNG dimensions for ${file}`);
   }
+  if (opaque && metadata.hasAlpha) throw new Error(`Unexpected alpha channel in ${file}`);
 }
 
-async function contactSheet(screens, graphic, appIcon) {
+async function contactSheet(browser, screens, graphic, appIcon) {
   const width = 1500;
   const height = 1660;
-  const page = await openPage(width, height, 1);
+  const page = await openPage(browser, width, height, 1);
   const image = (path, width) => `<img src="/store/${path.slice(store.length + 1)}" width="${width}" style="outline:1px solid #343b43" alt="">`;
   const row = (label, paths) => `<section><h2>${label}</h2><div class="preview-row">
     <div class="preview-pair">${paths.slice(0, 2).map((path) => image(path, 248)).join('')}</div>
@@ -111,4 +128,11 @@ async function contactSheet(screens, graphic, appIcon) {
   </main>`;
   await render(page, markup, resolve(store, 'contact-sheet.png'), width, height);
   await page.context().close();
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
 }

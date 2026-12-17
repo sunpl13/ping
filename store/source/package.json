@@ -2,7 +2,10 @@
   "name": "ping-store-artwork",
   "private": true,
   "type": "module",
-  "scripts": { "render": "node render.mjs" },
+  "scripts": {
+    "render": "node render.mjs",
+    "render:video": "node render-video.mjs"
+  },
   "dependencies": {
     "@expo-google-fonts/noto-sans-kr": "0.4.4",
     "@expo-google-fonts/space-grotesk": "0.4.1",
