@@ -1,4 +1,4 @@
-import { MAX_PLACE_REGIONS, placeIdFromRegion, REFRESH_ID, selectRegions } from '@/geofence/select';
+import { MAX_PLACE_REGIONS, nearestInside, placeIdFromRegion, REFRESH_ID, selectRegions } from '@/geofence/select';
 
 const me = { latitude: 37.5, longitude: 127 };
 const place = (i: number, brandNorm = '다이소') => ({ id: `p${i}`, brandNorm, lat: 37.5 + i * 0.001, lng: 127 });
@@ -37,5 +37,31 @@ describe('selectRegions', () => {
     expect(placeIdFromRegion('place:abc')).toBe('abc');
     expect(placeIdFromRegion(REFRESH_ID)).toBeNull();
     expect(placeIdFromRegion(undefined)).toBeNull();
+  });
+});
+
+describe('nearestInside (등록 직후 근처 안내)', () => {
+  const here = { latitude: 37.5, longitude: 127 };
+  const at = (id: string, dLat: number) => ({ id, brandNorm: '다이소', lat: 37.5 + dLat, lng: 127 });
+
+  it('반경 안 지점 중 가장 가까운 곳을 고른다', () => {
+    const r = nearestInside(here, [at('far', 0.0008), at('near', 0.0003), at('out', 0.01)], {
+      mutedPlaceIds: new Set(),
+      radiusM: 100,
+    });
+    expect(r?.place.id).toBe('near');
+    expect(Math.round(r!.distanceM)).toBe(33);
+  });
+
+  it('반경 밖뿐이면 null', () => {
+    expect(nearestInside(here, [at('out', 0.01)], { mutedPlaceIds: new Set(), radiusM: 100 })).toBeNull();
+  });
+
+  it('그만 알리기 한 지점은 뺀다', () => {
+    const r = nearestInside(here, [at('muted', 0.0001), at('ok', 0.0005)], {
+      mutedPlaceIds: new Set(['muted']),
+      radiusM: 100,
+    });
+    expect(r?.place.id).toBe('ok');
   });
 });

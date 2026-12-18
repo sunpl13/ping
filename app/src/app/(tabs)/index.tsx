@@ -1,6 +1,6 @@
 import BottomSheet, { useBottomSheetSpringConfigs } from '@gorhom/bottom-sheet';
 import { NaverMapMarkerOverlay, NaverMapView, type NaverMapViewRef } from '@mj-studio/react-native-naver-map';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -78,6 +78,25 @@ export default function MapScreen() {
     const pos = useLocationStore.getState().me;
     if (pos) mapRef.current?.animateCameraTo({ ...pos, zoom: 15, duration: 0 });
   }, [hasMe]);
+
+  // 토스트의 "지도에서 보기"(/?focus=지점ID)로 오면 그 핀을 골라 시트를 연다
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const focusSpot = focus ? spots.find((s) => s.entries.some((e) => e.place.id === focus)) : undefined;
+  const focusReady = focusSpot ? focus : undefined; // 지점이 아직 안 그려졌으면 그려진 뒤에 고른다
+  const [handledFocus, setHandledFocus] = useState<string>();
+  if (focusReady !== handledFocus) {
+    setHandledFocus(focusReady);
+    if (focusSpot) setSelectedKey(focusSpot.key);
+  }
+  const focusLat = focusSpot?.lat;
+  const focusLng = focusSpot?.lng;
+  useEffect(() => {
+    if (!focusReady || focusLat == null || focusLng == null) return;
+    centered.current = true; // 첫 위치 이동이 뒤늦게 와도 고른 핀을 덮지 않게
+    sheetRef.current?.snapToIndex(0);
+    mapRef.current?.animateCameraTo({ latitude: focusLat, longitude: focusLng, zoom: 16, duration: 300 });
+    router.setParams({ focus: undefined });
+  }, [focusReady, focusLat, focusLng]);
 
   // 고른 지점이 사라지면(다 샀거나 지점 묶음이 바뀌면) 빈 시트를 닫는다
   const lost = selectedKey != null && selected == null;
