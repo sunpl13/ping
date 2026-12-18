@@ -1,6 +1,6 @@
 import BottomSheet, { useBottomSheetSpringConfigs } from '@gorhom/bottom-sheet';
 import { NaverMapMarkerOverlay, NaverMapView, type NaverMapViewRef } from '@mj-studio/react-native-naver-map';
-import { router } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -12,7 +12,8 @@ import { useOnline } from '@/hooks/useOnline';
 import { useTabBarInset } from '@/hooks/useTabBarInset';
 import { useRepoQuery } from '@/hooks/useRepoQuery';
 import { locationAccess, locationStripText } from '@/lib/locationPerm';
-import { buildSpots, type Spot } from '@/places/groups';
+import { distanceM } from '@/lib/geo';
+import { buildSpots, SAME_SPOT_M, type Spot } from '@/places/groups';
 import { isShoppingCategory } from '@/places/category';
 import { dataChanged } from '@/store/actions';
 import { useLocationStore } from '@/store/location';
@@ -86,6 +87,44 @@ export default function MapScreen() {
     const pos = useLocationStore.getState().me;
     if (pos) mapRef.current?.animateCameraTo({ ...pos, zoom: 15, duration: 0 });
   }, [hasMe]);
+
+  // 토스트의 "지도에서 보기"(/?focus=지점ID&brand=브랜드)로 오면 그 핀을 골라 시트를 연다
+  const { focus, brand: focusBrand } = useLocalSearchParams<{ focus?: string; brand?: string }>();
+  // id로 찾지 않는다: buildSpots는 한 스팟에 브랜드마다 지점 하나만 남겨서, 토스트가 고른 가장 가까운 지점이 빠질 수 있다.
+  // buildSpots와 같은 규칙(SAME_SPOT_M 안의 첫 스팟)으로 그 지점이 묶인 스팟을 찾는다.
+  // 캐시 키가 (id, brand_norm)이라 브랜드마다 좌표가 다를 수 있으므로 브랜드까지 맞춘다.
+  const focusPlace = focus ? places.find((p) => p.id === focus && p.brandNorm === focusBrand) : undefined;
+  const focusSpot = focusPlace
+    ? spots.find(
+        (s) =>
+          distanceM({ latitude: s.lat, longitude: s.lng }, { latitude: focusPlace.lat, longitude: focusPlace.lng }) <=
+          SAME_SPOT_M,
+      )
+    : undefined;
+  const focusReady = focusSpot ? focus : undefined; // 지점이 아직 안 그려졌으면 그려진 뒤에 고른다
+  const [handledFocus, setHandledFocus] = useState<string>();
+  if (focusReady !== handledFocus) {
+    setHandledFocus(focusReady);
+    if (focusSpot) setSelectedKey(focusSpot.key);
+  }
+  const focusLat = focusSpot?.lat;
+  const focusLng = focusSpot?.lng;
+  useEffect(() => {
+    if (!focusReady || focusLat == null || focusLng == null) return;
+    centered.current = true; // 첫 위치 이동이 뒤늦게 와도 고른 핀을 덮지 않게
+    sheetRef.current?.snapToIndex(0);
+    mapRef.current?.animateCameraTo({ latitude: focusLat, longitude: focusLng, zoom: 16, duration: 300 });
+    router.setParams({ focus: undefined, brand: undefined });
+  }, [focusReady, focusLat, focusLng]);
+
+  // 지금 데이터에 그 지점이 없으면(토스트 뒤 재동기화로 캐시가 바뀌었으면) 요청을 버린다.
+  // 남겨 두면 나중에 그 지점이 다시 들어올 때 지도가 저절로 움직이고 시트가 열린다.
+  // 포커스가 없을 때는 useRepoQuery가 예전 값을 주므로 판단하지 않는다.
+  const isFocused = useIsFocused();
+  const focusMissing = focus != null && focusSpot == null && isFocused;
+  useEffect(() => {
+    if (focusMissing) router.setParams({ focus: undefined, brand: undefined });
+  }, [focusMissing]);
 
   // 고른 지점이 사라지면(다 샀거나 지점 묶음이 바뀌면) 빈 시트를 닫는다
   const lost = selectedKey != null && selected == null;

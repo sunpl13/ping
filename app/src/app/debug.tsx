@@ -37,7 +37,11 @@ function Debug() {
   return (
     <ScrollView contentContainerStyle={{ padding: 20, gap: 12 }}>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Btn label="지역 다시 등록" onPress={async () => add(JSON.stringify(await syncGeofences()))} />
+        {/* 결과의 me(실제 위치)는 찍지 않는다: 시험판 화면을 캡처해 보낼 때 위치가 같이 나간다 */}
+        <Btn
+          label="지역 다시 등록"
+          onPress={async () => add(JSON.stringify(await syncGeofences(), (k, v) => (k === 'me' ? undefined : v)))}
+        />
         <Btn label="등록 상태 보기" onPress={inspect} />
       </View>
       <Text variant="heading">로그</Text>

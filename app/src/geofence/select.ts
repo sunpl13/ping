@@ -58,3 +58,22 @@ export function selectRegions(
     },
   ];
 }
+
+/**
+ * 반경 안에 있는 가장 가까운 지점. 등록 직후에는 OS 진입 이벤트를 무시하므로(engine.ts) 앱 안에서 대신 알릴 때 쓴다.
+ * 그만 알리기 한 지점은 뺀다.
+ */
+export function nearestInside<P extends SelectablePlace>(
+  me: LatLng,
+  places: P[],
+  opts: { mutedPlaceIds: Set<string>; radiusM: number },
+): { place: P; distanceM: number } | null {
+  let best: { place: P; distanceM: number } | null = null;
+  for (const p of places) {
+    if (opts.mutedPlaceIds.has(p.id)) continue;
+    const d = distanceM(me, { latitude: p.lat, longitude: p.lng });
+    if (d > opts.radiusM) continue;
+    if (!best || d < best.distanceM || (d === best.distanceM && p.id < best.place.id)) best = { place: p, distanceM: d };
+  }
+  return best;
+}

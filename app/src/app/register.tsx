@@ -7,6 +7,11 @@ import { getRepo } from '@/db';
 import { BrandPicker } from '@/features/register/BrandPicker';
 import { ItemRows, type Row } from '@/features/register/ItemRows';
 import { PlacePicker } from '@/features/register/PlacePicker';
+import { placeNorm } from '@/db/repo';
+import { nearestInside } from '@/geofence/select';
+import { normalizeBrand } from '@/lib/brand';
+import { formatDistance, type LatLng } from '@/lib/geo';
+import { iGa } from '@/lib/josa';
 import { deletePhoto, pickPhoto } from '@/lib/photos';
 import type { SearchResult } from '@/places/api';
 import { dataChanged } from '@/store/actions';
@@ -18,6 +23,26 @@ import { haptic } from '@/ui/motion';
 import { Header } from '@/ui/Header';
 import { Segmented } from '@/ui/Segmented';
 import { Text } from '@/ui/text';
+
+/**
+ * 등록할 때 이미 반경 안이면 OS 진입 이벤트를 무시하므로(engine.ts INITIAL_ENTER_GRACE_MS) 알림이 오지 않는다.
+ * 대신 앱 안 토스트로 알리고, 누르면 지도에서 그 지점을 골라 보여 준다.
+ */
+function announceNearby(brandName: string, brandNorm: string, me: LatLng) {
+  const repo = getRepo();
+  const hit = nearestInside(me, repo.placesForBrands([brandNorm]), {
+    mutedPlaceIds: new Set(repo.mutedPlaces().map((m) => m.placeId)),
+    radiusM: repo.getSettings().radiusM,
+  });
+  if (!hit) return;
+  const placeName = hit.place.name.trim() || brandName;
+  useUi.getState().showToast({
+    text: `지금 ${iGa(placeName)} ${formatDistance(hit.distanceM)} 거리에 있어요`,
+    actionLabel: '지도에서 보기 ›',
+    href: `/?focus=${encodeURIComponent(hit.place.id)}&brand=${encodeURIComponent(hit.place.brandNorm)}`,
+    kind: 'info',
+  });
+}
 
 let rowSeq = 0;
 const newRow = (): Row => ({ key: ++rowSeq, text: '', photoUri: null });
@@ -91,12 +116,17 @@ export default function Register() {
   const save = () => {
     if (!ready) return;
     const items = rows.filter((r) => r.text.trim()).map((r) => ({ name: r.text, photoUri: r.photoUri }));
-    if (mode === 'place' && picked) getRepo().addPlaceWithItems(picked, items, Date.now());
+    const placeMode = mode === 'place' && picked;
+    if (placeMode) getRepo().addPlaceWithItems(picked, items, Date.now());
     else getRepo().addBrandWithItems(name, items, Date.now());
+    // 특정 지점으로 등록한 브랜드는 키가 브랜드명이 아니라 place:<카카오ID>다(repo.ts placeNorm)
+    const norm = placeMode ? placeNorm(picked.kakaoId) : normalizeBrand(name);
     // 빈 줄에 붙인 사진은 지운다
     rows.filter((r) => !r.text.trim()).forEach((r) => deletePhoto(r.photoUri));
     savedRef.current = true;
-    dataChanged();
+    dataChanged().then((out) => {
+      if (out && out.status !== 'no_location' && out.status !== 'no_brands') announceNearby(name, norm, out.me);
+    });
     showToast({ text: `'${name}' 등록 완료!`, actionLabel: '보러가기 ›', href: '/', kind: 'success' });
     router.back();
   };
