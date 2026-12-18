@@ -14,8 +14,8 @@ export function dataChanged(opts: { sync?: boolean } = {}): Promise<SyncOutcome 
   // 백그라운드 작업이 동기화가 끝날 때까지 기다릴 수 있게 Promise를 돌려준다.
   return syncGeofences(me)
     .then((r): SyncOutcome => {
-      if (r.status === 'no_location') {
-        useUi.getState().setPlacesStatus('no_location');
+      if (r.status === 'no_location' || r.status === 'error') {
+        useUi.getState().setPlacesStatus(r.status);
         return r;
       }
       const failed = r.status === 'ok' || r.status === 'no_background' ? r.failedBrands.length > 0 : false;

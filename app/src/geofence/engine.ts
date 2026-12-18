@@ -6,8 +6,8 @@ import type { NearbyResult } from '@/places/api';
 
 import { distanceM } from '@/lib/geo';
 
-import { shouldNotify } from './gate';
-import { placeIdFromRegion, REFRESH_ID, type Region, selectRegions } from './select';
+import { type GateInput, shouldNotify } from './gate';
+import { nearestInside, placeIdFromRegion, REFRESH_ID, type Region, selectRegions } from './select';
 
 // 등록 직후 OS가 "이미 안에 있음"으로 보내는 진입 이벤트를 무시하는 시간
 export const INITIAL_ENTER_GRACE_MS = 3 * 60 * 1000;
@@ -136,14 +136,7 @@ export function handleRegionEvent(regionId: string | undefined, enter: boolean, 
   }
   const settings = repo.getSettings();
   const brands = repo.activeBrands();
-  const gate = {
-    now,
-    settings,
-    lastAlerts: repo.lastAlerts(),
-    lastPlaceAlerts: repo.lastPlaceAlerts(),
-    mutedPlaceIds: new Set(repo.mutedPlaces().map((m) => m.placeId)),
-    activeBrandNorms: new Set(brands.map((b) => b.normName)),
-  };
+  const gate = gateInput(repo, now);
   const first = shouldNotify(entered.id, entered.brandNorm, gate);
   if (!first.ok) return { kind: 'ignored', reason: first.reason };
 
@@ -188,4 +181,35 @@ export function handleRegionEvent(regionId: string | undefined, enter: boolean, 
     payload: { title, body, data: { placeId: entered.id, kind: 'arrival', brandIds }, bundle },
     commit,
   };
+}
+
+function gateInput(repo: Repo, now: Date): GateInput {
+  return {
+    now,
+    settings: repo.getSettings(),
+    lastAlerts: repo.lastAlerts(),
+    lastPlaceAlerts: repo.lastPlaceAlerts(),
+    mutedPlaceIds: new Set(repo.mutedPlaces().map((m) => m.placeId)),
+    activeBrandNorms: new Set(repo.activeBrands().map((b) => b.normName)),
+  };
+}
+
+/**
+ * 등록 직후 앱 안 토스트로 알릴 지점. 이미 반경 안이면 OS 진입 이벤트를 무시하므로(INITIAL_ENTER_GRACE_MS) 대신 쓴다.
+ * OS 알림과 같은 조건(일시 중지·시간대·재알림 간격·그만 알리기)을 거친다.
+ * 알리면 OS 알림 한 번과 같게 간격을 시작한다(spec.md "재알림 간격"): 그 지점은 재알림 간격, 같은 브랜드의 다른 지점은 30분.
+ * 그래야 곧 다른 지점에 들어갈 때 같은 브랜드를 다시 알리지 않는다. 알림 기록(alert_log)에는 남기지 않는다.
+ */
+export function nearbyOnRegister(
+  me: LatLng,
+  brandNorm: string,
+  deps: EngineDeps,
+): { place: CachedPlace; distanceM: number } | null {
+  const { repo } = deps;
+  const now = deps.now();
+  const gate = gateInput(repo, now);
+  const passing = repo.placesForBrands([brandNorm]).filter((p) => shouldNotify(p.id, p.brandNorm, gate).ok);
+  const hit = nearestInside(me, passing, { mutedPlaceIds: gate.mutedPlaceIds, radiusM: repo.getSettings().radiusM });
+  if (hit) repo.markAnnounced(hit.place.id, hit.place.brandNorm, now.getTime());
+  return hit;
 }

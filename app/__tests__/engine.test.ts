@@ -1,4 +1,4 @@
-import { handleRegionEvent, INITIAL_ENTER_GRACE_MS, refreshRegions } from '@/geofence/engine';
+import { handleRegionEvent, INITIAL_ENTER_GRACE_MS, nearbyOnRegister, refreshRegions } from '@/geofence/engine';
 import { placeIdFromRegion, REFRESH_ID } from '@/geofence/select';
 import type { NearbyResult } from '@/places/api';
 
@@ -231,5 +231,56 @@ describe('handleRegionEvent', () => {
     expect(handleRegionEvent('place:d1', false, t.deps).kind).toBe('ignored');
     expect(handleRegionEvent('place:none', true, t.deps)).toEqual({ kind: 'ignored', reason: 'unknown_place' });
     expect(handleRegionEvent('weird', true, t.deps)).toEqual({ kind: 'ignored', reason: 'unknown_region' });
+  });
+});
+
+describe('nearbyOnRegister', () => {
+  // 반경 100m. 다이소 d0(약 55m)·d9(약 11m)는 안, d5(약 133m)는 밖. id 순서와 거리 순서를 일부러 엇갈리게 둔다.
+  async function setupNear() {
+    const t = setup();
+    t.setServer({
+      cell: 'x',
+      failed: [],
+      places: [
+        serverPlace('d0', '다이소', 0.0005),
+        serverPlace('d9', '다이소', 0.0001),
+        serverPlace('d5', '다이소', 0.0012),
+        serverPlace('o1', '올리브영', 0.0003),
+      ],
+    });
+    await refreshRegions(me, t.deps);
+    return t;
+  }
+  const after = (t: ReturnType<typeof setup>, min: number) => ({
+    ...t.deps,
+    now: () => new Date(later(t.deps).now().getTime() + min * 60 * 1000),
+  });
+
+  it('반경 안 가장 가까운 지점을 고르고, 알림 기록에는 남기지 않는다', async () => {
+    const t = await setupNear();
+    expect(nearbyOnRegister(me, '다이소', later(t.deps))?.place.id).toBe('d9');
+    expect(t.repo.listAlerts(noon.getTime())).toHaveLength(0);
+  });
+
+  it('알리면 같은 브랜드는 30분, 알린 지점은 재알림 간격 동안 다시 알리지 않는다', async () => {
+    const t = await setupNear();
+    nearbyOnRegister(me, '다이소', later(t.deps));
+    // 다른 브랜드 알림에 다이소가 묶이지 않는다
+    const o = handleRegionEvent('place:o1', true, after(t, 1));
+    expect(o.kind).toBe('notify');
+    if (o.kind === 'notify') expect(o.payload.bundle.map((b) => b.brandNorm)).toEqual(['올리브영']);
+    // 반경 밖이던 같은 브랜드 지점도 30분 동안은 안 울리고, 그 뒤에는 울린다(하루 막지 않음)
+    expect(handleRegionEvent('place:d5', true, after(t, 29))).toEqual({ kind: 'ignored', reason: 'cooldown' });
+    expect(handleRegionEvent('place:d5', true, after(t, 30)).kind).toBe('notify');
+    expect(handleRegionEvent('place:d0', true, after(t, 30)).kind).toBe('notify');
+    // 토스트로 알린 지점은 재알림 간격(기본 하루)
+    expect(handleRegionEvent('place:d9', true, after(t, 30))).toEqual({ kind: 'ignored', reason: 'cooldown' });
+  });
+
+  it('OS 알림이 막히는 조건이면 토스트도 띄우지 않는다', async () => {
+    const t = await setupNear();
+    expect(nearbyOnRegister(me, '다이소', { ...t.deps, now: () => new Date(2026, 11, 11, 23, 0) })).toBeNull();
+    t.repo.setSetting('pausedUntil', later(t.deps).now().getTime() + 60_000);
+    expect(nearbyOnRegister(me, '다이소', later(t.deps))).toBeNull();
   });
 });
