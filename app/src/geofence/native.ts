@@ -47,9 +47,11 @@ const regionEvents = createSerialQueue();
  * 동시에 여러 번 불려도 순서대로 하나씩 돈다.
  */
 export type SyncOutcome =
-  | RefreshOutcome
   | { status: 'no_location' }
-  | { status: 'no_background'; source: 'server' | 'cache'; failedBrands: string[] };
+  // me: 동기화에 실제로 쓴 위치. 스토어에 위치가 없으면 currentPosition()으로 구한 값이다.
+  | ((RefreshOutcome | { status: 'no_background'; source: 'server' | 'cache'; failedBrands: string[] }) & {
+      me: LatLng;
+    });
 
 export function syncGeofences(me?: LatLng): Promise<SyncOutcome> {
   const run = async (): Promise<SyncOutcome> => {
@@ -62,15 +64,16 @@ export function syncGeofences(me?: LatLng): Promise<SyncOutcome> {
       // "항상 허용"이 없으면 지도에 보일 지점만 받고 감시는 하지 않는다.
       const r = await updatePlaceCache(pos, { repo: getRepo(), now: () => new Date(), fetchNearby });
       await stopGeofencing().catch(() => {});
-      return { status: 'no_background', source: r.source, failedBrands: r.failedBrands };
+      return { status: 'no_background', source: r.source, failedBrands: r.failedBrands, me: pos };
     }
-    return refreshRegions(pos, {
+    const r = await refreshRegions(pos, {
       repo: getRepo(),
       now: () => new Date(),
       fetchNearby: (p, brands) => fetchNearby(p, brands),
       startGeofencing,
       stopGeofencing,
     });
+    return { ...r, me: pos };
   };
   const next = chain.then(run, run);
   chain = next.catch(() => {});
