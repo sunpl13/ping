@@ -9,7 +9,7 @@ import { createSerialQueue } from '@/lib/serial';
 import { notificationPermission, presentArrival } from '@/notify';
 import { fetchNearby } from '@/places/api';
 
-import { handleRegionEvent, refreshRegions, type RefreshOutcome, updatePlaceCache } from './engine';
+import { handleRegionEvent, nearbyOnRegister, refreshRegions, type RefreshOutcome, updatePlaceCache } from './engine';
 import type { Region } from './select';
 
 export const GEOFENCE_TASK = 'ping-geofence';
@@ -48,6 +48,8 @@ const regionEvents = createSerialQueue();
  */
 export type SyncOutcome =
   | { status: 'no_location' }
+  // error: 위치·지점은 얻었지만 OS에 지역을 등록하지 못했다. 위치가 있으니 등록 토스트는 띄울 수 있다.
+  | { status: 'error'; me: LatLng }
   // me: 동기화에 실제로 쓴 위치. 스토어에 위치가 없으면 currentPosition()으로 구한 값이다.
   | ((RefreshOutcome | { status: 'no_background'; source: 'server' | 'cache'; failedBrands: string[] }) & {
       me: LatLng;
@@ -66,18 +68,40 @@ export function syncGeofences(me?: LatLng): Promise<SyncOutcome> {
       await stopGeofencing().catch(() => {});
       return { status: 'no_background', source: r.source, failedBrands: r.failedBrands, me: pos };
     }
-    const r = await refreshRegions(pos, {
-      repo: getRepo(),
-      now: () => new Date(),
-      fetchNearby: (p, brands) => fetchNearby(p, brands),
-      startGeofencing,
-      stopGeofencing,
-    });
-    return { ...r, me: pos };
+    // OS 지역 등록·해제 실패만 error로 돌려준다. 저장소 오류 같은 나머지는 그대로 던진다.
+    let nativeFailed = false;
+    const native =
+      <A extends unknown[]>(fn: (...a: A) => Promise<void>) =>
+      (...a: A) =>
+        fn(...a).catch((e) => {
+          nativeFailed = true;
+          throw e;
+        });
+    try {
+      const r = await refreshRegions(pos, {
+        repo: getRepo(),
+        now: () => new Date(),
+        fetchNearby: (p, brands) => fetchNearby(p, brands),
+        startGeofencing: native(startGeofencing),
+        stopGeofencing: native(stopGeofencing),
+      });
+      return { ...r, me: pos };
+    } catch (e) {
+      if (!nativeFailed) throw e;
+      return { status: 'error', me: pos };
+    }
   };
   const next = chain.then(run, run);
   chain = next.catch(() => {});
   return next;
+}
+
+/**
+ * 등록 직후 토스트로 알릴 지점(engine.ts nearbyOnRegister). 진입 이벤트와 같은 줄에 세운다.
+ * 처리 중인 진입 이벤트가 알림을 띄우는 사이에 토스트가 끼어들면 같은 브랜드를 두 번 알리기 때문이다.
+ */
+export function nearbyOnRegisterQueued(me: LatLng, brandNorm: string) {
+  return regionEvents(async () => nearbyOnRegister(me, brandNorm, { repo: getRepo(), now: () => new Date() }));
 }
 
 /** 진행 중인 동기화가 끝난 뒤에 멈춘다(데이터 지우기 직후 다시 등록되는 것을 막음). */

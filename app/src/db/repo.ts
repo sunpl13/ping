@@ -452,6 +452,24 @@ export function createRepo(db: Db) {
           .map((r) => [r.place_id, r.fired_at]),
       );
     },
+    /**
+     * 알림 한 번을 보낸 것처럼 간격만 시작한다: 그 지점은 재알림 간격, 같은 브랜드의 다른 지점은 BRAND_GAP_MS.
+     * 알림 기록(alert_log)은 남기지 않는다. 등록 직후 앱 안 토스트로 알렸을 때 쓴다.
+     */
+    markAnnounced(placeId: string, brandNorm: string, now: number) {
+      db.tx(() => {
+        db.run(
+          'INSERT INTO last_alert (brand_norm, fired_at) VALUES (?, ?) ON CONFLICT(brand_norm) DO UPDATE SET fired_at = excluded.fired_at',
+          brandNorm,
+          now,
+        );
+        db.run(
+          'INSERT INTO last_place_alert (place_id, fired_at) VALUES (?, ?) ON CONFLICT(place_id) DO UPDATE SET fired_at = excluded.fired_at',
+          placeId,
+          now,
+        );
+      });
+    },
     recordAlert(
       e: {
         placeId: string;

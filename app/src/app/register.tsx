@@ -8,7 +8,7 @@ import { BrandPicker } from '@/features/register/BrandPicker';
 import { ItemRows, type Row } from '@/features/register/ItemRows';
 import { PlacePicker } from '@/features/register/PlacePicker';
 import { placeNorm } from '@/db/repo';
-import { nearestInside } from '@/geofence/select';
+import { nearbyOnRegisterQueued } from '@/geofence/native';
 import { normalizeBrand } from '@/lib/brand';
 import { formatDistance, type LatLng } from '@/lib/geo';
 import { iGa } from '@/lib/josa';
@@ -28,12 +28,8 @@ import { Text } from '@/ui/text';
  * 등록할 때 이미 반경 안이면 OS 진입 이벤트를 무시하므로(engine.ts INITIAL_ENTER_GRACE_MS) 알림이 오지 않는다.
  * 대신 앱 안 토스트로 알리고, 누르면 지도에서 그 지점을 골라 보여 준다.
  */
-function announceNearby(brandName: string, brandNorm: string, me: LatLng) {
-  const repo = getRepo();
-  const hit = nearestInside(me, repo.placesForBrands([brandNorm]), {
-    mutedPlaceIds: new Set(repo.mutedPlaces().map((m) => m.placeId)),
-    radiusM: repo.getSettings().radiusM,
-  });
+async function announceNearby(brandName: string, brandNorm: string, me: LatLng) {
+  const hit = await nearbyOnRegisterQueued(me, brandNorm);
   if (!hit) return;
   const placeName = hit.place.name.trim() || brandName;
   useUi.getState().showToast({
@@ -125,7 +121,9 @@ export default function Register() {
     rows.filter((r) => !r.text.trim()).forEach((r) => deletePhoto(r.photoUri));
     savedRef.current = true;
     dataChanged().then((out) => {
-      if (out && out.status !== 'no_location' && out.status !== 'no_brands') announceNearby(name, norm, out.me);
+      // 토스트는 덤이다. 판정 중 저장소 오류가 나도 등록은 끝났으니 토스트만 건너뛴다.
+      if (out && out.status !== 'no_location' && out.status !== 'no_brands')
+        announceNearby(name, norm, out.me).catch(() => {});
     });
     showToast({ text: `'${name}' 등록 완료!`, actionLabel: '보러가기 ›', href: '/', kind: 'success' });
     router.back();
