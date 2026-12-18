@@ -6,25 +6,31 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { getRepo } from '@/db';
 import { BrandPicker } from '@/features/register/BrandPicker';
 import { ItemRows, type Row } from '@/features/register/ItemRows';
+import { PlacePicker } from '@/features/register/PlacePicker';
+import { placeNorm } from '@/db/repo';
 import { nearestInside } from '@/geofence/select';
 import { normalizeBrand } from '@/lib/brand';
 import { formatDistance, type LatLng } from '@/lib/geo';
 import { iGa } from '@/lib/josa';
 import { deletePhoto, pickPhoto } from '@/lib/photos';
+import type { SearchResult } from '@/places/api';
 import { dataChanged } from '@/store/actions';
 import { useUi } from '@/store/ui';
+import { colors, radius } from '@/theme';
 import { AdBanner } from '@/ui/ads';
 import { Button } from '@/ui/Button';
 import { haptic } from '@/ui/motion';
 import { Header } from '@/ui/Header';
+import { Segmented } from '@/ui/Segmented';
+import { Text } from '@/ui/text';
 
 /**
  * 등록할 때 이미 반경 안이면 OS 진입 이벤트를 무시하므로(engine.ts INITIAL_ENTER_GRACE_MS) 알림이 오지 않는다.
  * 대신 앱 안 토스트로 알리고, 누르면 지도에서 그 지점을 골라 보여 준다.
  */
-function announceNearby(brandName: string, me: LatLng) {
+function announceNearby(brandName: string, brandNorm: string, me: LatLng) {
   const repo = getRepo();
-  const hit = nearestInside(me, repo.placesForBrands([normalizeBrand(brandName)]), {
+  const hit = nearestInside(me, repo.placesForBrands([brandNorm]), {
     mutedPlaceIds: new Set(repo.mutedPlaces().map((m) => m.placeId)),
     radiusM: repo.getSettings().radiusM,
   });
@@ -44,7 +50,10 @@ const newRow = (): Row => ({ key: ++rowSeq, text: '', photoUri: null });
 export default function Register() {
   const showToast = useUi((s) => s.showToast);
   const [recent] = useState(() => getRepo().recentBrands());
+  // 모드를 바꿔도 각 모드에서 입력한 값은 지우지 않는다
+  const [mode, setMode] = useState<'near' | 'place'>('near');
   const [brand, setBrand] = useState('');
+  const [picked, setPicked] = useState<SearchResult | null>(null);
   const [rows, setRows] = useState<Row[]>(() => [newRow()]);
   const [focused, setFocused] = useState<string | null>(null);
 
@@ -61,7 +70,8 @@ export default function Register() {
     [],
   );
 
-  const ready = brand.trim() !== '' && rows.some((r) => r.text.trim() !== '');
+  const name = mode === 'near' ? brand.trim() : (picked?.name ?? '');
+  const ready = name !== '' && rows.some((r) => r.text.trim() !== '');
 
   const addRow = () => {
     haptic.light();
@@ -105,17 +115,17 @@ export default function Register() {
 
   const save = () => {
     if (!ready) return;
-    const name = brand.trim();
-    getRepo().addBrandWithItems(
-      name,
-      rows.filter((r) => r.text.trim()).map((r) => ({ name: r.text, photoUri: r.photoUri })),
-      Date.now(),
-    );
+    const items = rows.filter((r) => r.text.trim()).map((r) => ({ name: r.text, photoUri: r.photoUri }));
+    const placeMode = mode === 'place' && picked;
+    if (placeMode) getRepo().addPlaceWithItems(picked, items, Date.now());
+    else getRepo().addBrandWithItems(name, items, Date.now());
+    // 특정 지점으로 등록한 브랜드는 키가 브랜드명이 아니라 place:<카카오ID>다(repo.ts placeNorm)
+    const norm = placeMode ? placeNorm(picked.kakaoId) : normalizeBrand(name);
     // 빈 줄에 붙인 사진은 지운다
     rows.filter((r) => !r.text.trim()).forEach((r) => deletePhoto(r.photoUri));
     savedRef.current = true;
     dataChanged().then((out) => {
-      if (out && out.status !== 'no_location' && out.status !== 'no_brands') announceNearby(name, out.me);
+      if (out && out.status !== 'no_location' && out.status !== 'no_brands') announceNearby(name, norm, out.me);
     });
     showToast({ text: `'${name}' 등록 완료!`, actionLabel: '보러가기 ›', href: '/', kind: 'success' });
     router.back();
@@ -128,7 +138,35 @@ export default function Register() {
         <ScrollView
           contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, gap: 24 }}
           keyboardShouldPersistTaps="handled">
-          <BrandPicker brand={brand} setBrand={setBrand} recent={recent} focused={focused} setFocused={setFocused} />
+          <View style={{ gap: 10 }}>
+            <Text variant="bodyBold" style={{ fontSize: 14 }} nativeID="brandLabel">
+              어디서 살까요?
+            </Text>
+            {/* 설정 화면과 달리 바탕색 위에 놓이므로 테두리로 칸을 보인다 */}
+            <View style={{ borderWidth: 1, borderColor: colors.line, borderRadius: radius.input, marginBottom: 2 }}>
+              <Segmented
+                options={[
+                  { label: '근처 아무 곳', value: 'near' as const },
+                  { label: '특정 장소', value: 'place' as const },
+                ]}
+                value={mode}
+                onChange={setMode}
+              />
+            </View>
+            {/* 숨긴 쪽도 그려 두어 모드를 오가도 검색어·결과가 남게 한다 */}
+            <View style={{ display: mode === 'near' ? 'flex' : 'none' }}>
+              <BrandPicker
+                brand={brand}
+                setBrand={setBrand}
+                recent={recent}
+                focused={focused}
+                setFocused={setFocused}
+              />
+            </View>
+            <View style={{ display: mode === 'place' ? 'flex' : 'none' }}>
+              <PlacePicker picked={picked} setPicked={setPicked} />
+            </View>
+          </View>
 
           {/* 두 입력 섹션 사이. 저장 버튼 바로 옆에 두면 잘못 누르기 쉬워서 옮겼다. */}
           <AdBanner placement="register" />

@@ -1,6 +1,6 @@
 # Ping — 작업 인수인계 (다른 머신에서 이어 하기)
 
-> 갱신일 2026-12-14 · 배포 브랜치 `main` · 현재 단계: `main`(`693c5f5`) 시험판을 Firebase로 테스터 3명에게 배포(Android·iOS), 현장 실측 대기
+> 갱신일 2026-12-17 · 배포 브랜치 `main` · 현재 단계: 1.0.0 출시 준비. App Store Connect에 문구·스크린샷 저장(심사 제출 전), `main`(`e9f2d02`)으로 만든 iOS 1.0.0 (9)를 TestFlight에 올림. 현장 실측은 출퇴근길 사용으로 대신하는 중
 
 이 문서 하나만 읽으면 다른 머신에서 이어 할 수 있게 적었다. 계획은 [roadmap.md](roadmap.md), 실측 기록은 [trial-results.md](trial-results.md)에 있다.
 
@@ -8,11 +8,14 @@
 
 | 영역 | 상태 |
 |---|---|
-| 앱 코드 (`app/`) | 시험판 단계 1~6 완료, 이후 Android 수정·리팩토링·광고(§3-1, §3-2). 앱 테스트 85개 통과(2026-12-14), 서버 테스트 30개(2026-12-12) |
-| 장소 서버 (`supabase/`) | 서울 리전 Supabase에 배포. `nearby-places`, `brand-request` Edge Function. 카카오 카테고리는 전체 경로로 저장 |
+| 앱 코드 (`app/`) | 앱 버전 1.0.0. 시험판 단계 1~6 이후 Android 수정·리팩토링·광고(§3-1, §3-2), 출시 준비·"샀어요"·특정 장소 등록·지점 단위 재알림(§3-3). 앱 테스트 119개, 서버 테스트 40개 통과(2026-12-17) |
+| 장소 서버 (`supabase/`) | 서울 리전 Supabase에 배포. `nearby-places`, `brand-request` Edge Function. 카카오 카테고리는 전체 경로로 저장. 새 함수 `place-search`(PR #21)는 배포했는지 이 문서 작성 때 확인하지 못함(§4) |
 | 번들 ID | `app.pingnear.ping` (iOS·Android 같음). 회사 앱이 아니므로 `com.sooplive.*`는 쓰지 않는다 |
 | EAS 계정 | `overall`은 회사 조직이 아니라 개인 Expo 계정의 사용자 이름이다. 그대로 쓰기로 함(2026-12-14) |
 | 앱 이름·아이콘 | "Ping", B안 라임 책갈피. iOS는 `app/assets/expo.icon`, Android는 adaptive icon |
+| iOS 출시 빌드 | production 프로필, EAS 원격 빌드 번호. 2026-12-17 로컬 빌드는 실패한 첫 시도에서 8, 성공한 재시도에서 9가 됐다. TestFlight에는 1.0.0 (9)가 있다(§3-3) |
+| 스토어 | App Store Connect 1.0.0에 이름·부제·설명·스크린샷 저장, 심사 제출 전([store/listing.md](../../store/listing.md)). Google Play는 개발자 계정 확인이 끝나야 앱을 만들 수 있다 |
+| 개인정보 처리방침 | 2026-12-17 공지, 2026-12-24 시행. `gh-pages`에 게시함(`8f6775e`) |
 | iOS 시험판 빌드 | [a07db1cc](https://expo.dev/accounts/overall/projects/ping/builds/a07db1cc-26e8-4bc3-9c3a-b3b80a8b67de)(`main` `693c5f5`, 0.1.0 (1)). Firebase `internal` 그룹(3명)에 배포. ad hoc 서명이라 등록된 iPhone(7대)에만 설치된다. 테스터 기기가 들어 있는지는 확인 전 |
 | Android 시험판 빌드 | [0165211f](https://expo.dev/accounts/overall/projects/ping/builds/0165211f-8c20-4c3d-af7a-cdde396e7d95)(`main` `693c5f5`, 0.1.0 (1)). Firebase `internal` 그룹(3명)에 배포. 같은 내용 + 저장 버튼 여백 전 빌드(`205199e3`)를 Galaxy(SM-S918N)에 덮어 설치해 실행 확인. 죽던 빌드와 이전 릴리스는 Firebase에서 지움 |
 | Firebase | 프로젝트 `ping-250f4`(개인 Google 계정, Spark 무료). 앱 `Ping Android`, `Ping iOS`(2026-12-14 등록). App Distribution만 씀, SDK·애널리틱스 없음. 이 Mac의 Firebase CLI는 다른 계정이라 콘솔에서 올림 |
@@ -41,6 +44,8 @@
 | 테스트 | `cd app && npm test` / 서버는 [supabase/README.md](../../supabase/README.md)의 테스트 절 |
 | 타입·린트 | `cd app && npm run typecheck && npm run lint` |
 | 시험판 빌드 | `cd app && npx eas-cli build --profile preview --platform all` (iOS 자격증명이 필요하면 대화형으로) |
+| iOS 출시 빌드(로컬) → TestFlight | `cd app && NODE_OPTIONS=--use-system-ca eas build --profile production --platform ios --local --output <경로>/ping.ipa` → `eas submit -p ios --path <경로>/ping.ipa`. `main`에서만 |
+| 로컬 빌드가 `pod install`에서 실패 | "could not find compatible versions for pod"면 이 Mac의 스펙 목록이 낡은 것이다. `pod repo update` 후 다시 빌드(2026-12-17 `Google-Mobile-Ads-SDK 13.13.0`) |
 | 개발 빌드 | `--profile development` |
 | iPhone에 설치 | `xcrun devicectl list devices` → `xcrun devicectl device install app --device <UDID> <앱 경로>` (폰 잠금 해제 필요) |
 | 회사 네트워크에서 EAS CLI | 인증서 오류가 나면 `NODE_OPTIONS=--use-system-ca`를 앞에 붙인다. 로컬 Gradle 릴리스 빌드는 같은 이유(PKIX)로 실패해서 EAS로 빌드한다 |
@@ -111,8 +116,39 @@ Codex(별도 Orca 세션)가 맡은 것: 핀 디자인, 앱 아이콘, 카카오
 - AdMob: 계정 정보 확인이 끝나 광고 게재가 켜짐. 애드센스 결제 계정 본인 확인(서류 제출)이 남음: AdMob → 지급 → 결제 계정 문제 → 지금 확인하기. 하기 전에는 지급 지연·최대 원천징수 세율이 걸릴 수 있다
 - 회사 네트워크는 TLS를 회사 인증서로 검사한다. EAS CLI는 §2 표의 `NODE_OPTIONS=--use-system-ca`로 통과한다(2026-12-14 다시 확인)
 
+## 3-3. 이어서 한 일 (2026-12-15 ~ 12-17)
+
+모두 PR로 `main`에 머지했다. 자세한 내용은 각 PR 본문.
+
+| PR | 내용 |
+|---|---|
+| #9 | 2026-12-14 저녁 인수인계(§3-2) |
+| #10 | `eas.json` production 프로필(`autoIncrement`, Android `app-bundle`, Play 내부 테스트 트랙 초안), Expo 패치 업데이트 |
+| #11, #12 | 개인정보 처리방침 웹페이지(`site/privacy`)와 본문 정리 |
+| #13 | App Store·Google Play 스크린샷과 그래픽 이미지(`store/`). 다시 뽑는 소스는 `store/source/` |
+| #14 | **같은 알림이 3번 뜨던 문제**: iOS가 진입 이벤트를 거의 동시에 여러 번 보내 재알림 간격 검사를 동시에 통과했다. 이벤트를 하나씩 처리(`lib/serial.ts`)하고 브랜드 묶음별 고정 알림 ID를 씀. 광고 수위 G, ATT 문구 제거, 처리방침을 비맞춤형 광고로 맞춤 |
+| #15 | 앱 버전 0.1.0 → 1.0.0(App Store Connect 버전과 맞춤) |
+| #16 | 이마트·올리브영·약국 핀(`BRAND_PINS`). 상표 사용 허락은 다이소와 마찬가지로 출시 전에 필요 |
+| #17 | 도착 알림 "샀어요" 버튼(iOS는 앱을 열어 처리, Android는 백그라운드 작업), 설정 "오늘은 알림 끄기"(`pausedUntil`) |
+| #18 | 설정 선택 칸이 미끄러지는 움직임과 선택 진동(`ui/Segmented.tsx`) |
+| #19, #20 | 스토어 이름 "Ping - 사고 싶은 게 생긴 순간, 핑", [store/listing.md](../../store/listing.md)를 App Store Connect 값과 맞춤 |
+| #21 | 등록 화면 "근처 아무 곳 / 특정 장소" 전환. 특정 장소는 새 Edge Function `place-search`로 검색해 한 지점만 감시(단일 지점 브랜드, SQLite 마이그레이션 3). 카테고리 이름("편의점")으로도 매칭. 설계는 `docs/superpowers/specs/2026-12-17-place-pick-design.md` |
+| #22 | 개인정보 처리방침 공지 2026-12-17, 시행 2026-12-24 |
+| #23 | **재알림 간격을 브랜드 단위에서 지점 단위로**: 지하철로 목동을 지나며 받은 다이소 알림 때문에, 내린 고속터미널역 앞 다이소에서 하루 종일 울리지 않았다. 이제 1시간/하루 간격은 같은 지점에만 적용하고, 같은 브랜드의 다른 지점은 30분(`BRAND_GAP_MS`, 추정값) 뒤 다시 울린다. 새 테이블 `last_place_alert`(마이그레이션 4), 설정 제목 "같은 매장 다시 알림". spec §8 결정 기록 갱신 |
+
+- TestFlight(2026-12-17): `main` `e9f2d02`로 iOS 로컬 빌드 1.0.0 (9). 첫 시도(8)는 `pod install` 실패(§2 표), `pod repo update` 후 성공. IPA 안 JS 번들에 #23 변경(`last_place_alert`)이 들어 있는 것을 확인하고 `eas submit`으로 업로드([제출 기록](https://expo.dev/accounts/overall/projects/ping/submissions/7b96a65b-880b-4705-94bc-4ada23229a4d)). Apple 처리 완료와 테스터 배포는 App Store Connect에서 확인
+- `expo doctor`가 SDK 기대 버전보다 낮은 패키지 7개를 경고한다(`expo` 58.1.3 → ~58.1.4, `@expo/ui`, `expo-notifications`, `expo-router`, `expo-task-manager`, `react-native-worklets`, `jest-expo`). 빌드를 막지는 않는다
+
+### 알아 둘 함정
+
+- 지오펜스 백그라운드 작업은 알림을 거른 이유(`cooldown`, `initial_inside` 등)를 어디에도 남기지 않는다. 기기에서 "왜 안 울렸나"를 사후에 알 수 있는 것은 실제로 울린 알림 내역뿐이다. 반복해서 원인을 못 찾으면 거른 이유를 로컬 DB에 남기는 진단 로그를 넣는다
+- 마이그레이션 번호는 브랜치끼리 겹치기 쉽다(#21과 #23이 둘 다 3단계를 썼다). 리베이스할 때 뒤에 머지되는 쪽 번호를 올린다
+
 ## 4. 다음 할 일
 
+0. **TestFlight 1.0.0 (9)로 기기 확인**: 다른 지점 30분 뒤 재알림(#23), "샀어요"(#17, 앱 종료 상태 포함), 특정 장소 등록과 알림(#21), 중복 알림이 사라졌는지(#14), 설정 선택 칸 움직임(#18)
+   - **#21 머지 뒤 할 일(각각 승인 필요)**: `supabase functions deploy place-search`·`nearby-places`, 운영 DB `public.cells` 비우기(새 카테고리 규칙 바로 적용), "편의점"·"철물점" 실데이터 확인. 배포했는지 확인하지 못했다
+   - **App Store 심사 제출**, Google Play 개발자 계정 확인
 1. **iPhone에서 시험판 확인**: 아이콘이 라임 책갈피인지, 지도와 다이소 핀이 뜨는지(새 번들 ID로 네이버 인증 통과), 위치 권한 "항상"
 2. **Android 확인**: 스플래시, 온보딩 2단계 "항상 허용" 안내, 4단계, 입력창·칩·탭 글자, 등록 화면 광고 위치, 지도 시트 광고 카드(테스트 광고), 지도 핀·거리·사진. 테스터 의견 모으기
    - 테스터 iPhone이 ad hoc 프로필에 없으면 `eas device:create`로 등록하고 iOS를 다시 빌드한다

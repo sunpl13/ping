@@ -120,3 +120,179 @@ small{font-size:12px}
 .feature h1{font-size:64px;line-height:1.15;letter-spacing:-4px;margin:12px 0 16px}
 .feature p{font-size:23px;color:var(--sub)}
 .feature img{position:absolute;left:71%;top:50%;transform:translate(-50%,-50%);width:214px;border-radius:45px;box-shadow:0 12px 35px #0007}
+
+
+.creative::before {
+  inset: 0;
+  background-image: radial-gradient(circle, #a9bcb6 1.5px, transparent 2.5px);
+  background-size: 32px 32px;
+  opacity: .19;
+  z-index: 0;
+}
+.creative {
+  background: radial-gradient(ellipse at 56% 47%, #202a29 0%, #151b1e 41%, var(--bg) 76%);
+}
+.story-stage {
+  position: absolute;
+  width: 1600px;
+  height: 640px;
+  transform-origin: top left;
+  transform: scale(var(--scale));
+}
+.story-map {
+  position: absolute;
+  left: -1600px;
+  top: -1400px;
+  width: 4800px;
+  height: 3440px;
+  opacity: .67;
+  mask-image: radial-gradient(ellipse closest-side, black 66%, transparent 100%);
+}
+.story-location {
+  position: absolute;
+  left: 1245px;
+  top: 526px;
+  width: 0;
+  height: 0;
+}
+.story-radius, .story-pulse {
+  position: absolute;
+  width: 118px;
+  height: 118px;
+  top: -59px;
+  left: -59px;
+  border: 3px solid #c8f25a52;
+  border-radius: 50%;
+  background: radial-gradient(circle, #c8f25a13, #c8f25a05);
+}
+.story-pulse {
+  background: none;
+  border: 7px solid var(--lime);
+  box-shadow: 0 0 12px #c8f25a65;
+}
+.story-location img {
+  position: absolute;
+  width: 80px;
+  left: -40px;
+  bottom: -6px;
+  filter: drop-shadow(0 8px 14px #0b0f0d);
+}
+.story-location b {
+  position: absolute;
+  top: -30px;
+  left: 112px;
+  border-radius: 32px;
+  padding: 5px 25px 9px;
+  background: #202923;
+  color: var(--lime);
+  font-size: 45px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.story-walker {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #8bd5ff;
+  border: 6px solid #effaff;
+  box-shadow: 0 0 0 15px #85cbff34, 0 0 34px #72cfff72;
+}
+.story-memo {
+  position: absolute;
+  left: 16px;
+  top: 28px;
+  width: 528px;
+  padding: 27px 22px 28px;
+  border: 2px solid #3b454d;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 20px 68px #080b0e90;
+  transform-origin: center;
+}
+.story-memo h1 {
+  padding-bottom: 15px;
+  border-bottom: 3px dashed #566068;
+  font-size: 78px;
+  letter-spacing: -3px;
+  line-height: 1.18;
+}
+.story-memo ul {
+  display: grid;
+  gap: 15px;
+  list-style: none;
+  padding: 21px 0 0;
+  margin: 0;
+}
+.story-memo li {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  font-size: 108px;
+  font-weight: 700;
+  letter-spacing: -4.5px;
+  line-height: 1.18;
+  white-space: nowrap;
+}
+.story-memo li i {
+  width: 45px;
+  height: 45px;
+  flex: none;
+  border: 4px solid #939da8;
+  border-radius: 14px;
+}
+.story-notification {
+  position: absolute;
+  left: 572px;
+  top: 32px;
+  width: 1012px;
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  padding: 14px 26px 16px;
+  border: 2px solid #f7fafb;
+  border-radius: 44px;
+  background: #e5e9ee;
+  color: #171d24;
+  box-shadow: 0 8px 24px #080b0e70;
+}
+.story-notification img {
+  width: 106px;
+  height: 106px;
+  flex: none;
+  border-radius: 24px;
+  margin-top: 8px;
+}
+.story-notification h2, .story-notification p {
+  font-size: 92px;
+  line-height: 1.00;
+  letter-spacing: -2.4px;
+  white-space: nowrap;
+}
+.story-notification p {
+  margin-top: 10px;
+  font-size: 86px;
+  color: #303941;
+}
+
+.creative-preview {
+  min-height: 100vh;
+  padding: 26px 32px;
+  background: #0b0e11;
+}
+.creative-preview h1, .creative-preview h2 {
+  margin: 0 0 15px;
+  font: 700 25px Space, sans-serif;
+}
+.creative-preview h2 { margin-top: 24px; }
+.creative-preview-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.creative-preview figure { margin: 0; }
+.creative-preview figcaption { margin-bottom: 6px; font: 700 17px Space, sans-serif; }
+.creative-preview-image { position: relative; outline: 1px solid var(--line); }
+.creative-preview-image img { display: block; width: 100%; height: auto; }
+.creative-preview-safe { position: absolute; border: 2px dashed #e6ffab; box-shadow: 0 0 0 1px #111418; }

@@ -1,4 +1,5 @@
-import { cellOf, type LatLng } from '@/lib/geo';
+import type { PickedPlace } from '@/db/repo';
+import { cellOf, distanceM, type LatLng } from '@/lib/geo';
 
 export interface ServerPlace {
   id: string;
@@ -60,4 +61,39 @@ export async function fetchNearby(pos: LatLng, brands: string[], fetchFn?: typeo
 
 export async function sendBrandRequest(name: string, fetchFn?: typeof fetch): Promise<void> {
   await call('brand-request', { name }, fetchFn);
+}
+
+export interface SearchResult extends PickedPlace {
+  distanceM: number | null;
+}
+
+interface SearchPlace {
+  id: string;
+  name: string;
+  category: string | null;
+  road_address: string | null;
+  lat: number;
+  lng: number;
+}
+
+// 위치가 있으면 셀만 보내고(정확한 좌표는 보내지 않는다), 거리는 앱에서 계산해 가까운 순으로 정렬한다.
+export async function searchPlaces(query: string, me: LatLng | null, fetchFn?: typeof fetch): Promise<SearchResult[]> {
+  const res = await call('place-search', { query: query.trim(), cell: me ? cellOf(me) : null }, fetchFn);
+  let places: SearchPlace[];
+  try {
+    places = ((await res.json()) as { places: SearchPlace[] }).places;
+    if (!Array.isArray(places)) throw new PlacesUnavailable('bad_json');
+  } catch {
+    throw new PlacesUnavailable('bad_json');
+  }
+  const out = places.map((p) => ({
+    kakaoId: p.id,
+    name: p.name,
+    category: p.category,
+    roadAddress: p.road_address,
+    lat: p.lat,
+    lng: p.lng,
+    distanceM: me ? distanceM(me, { latitude: p.lat, longitude: p.lng }) : null,
+  }));
+  return me ? out.sort((a, b) => a.distanceM! - b.distanceM!) : out;
 }

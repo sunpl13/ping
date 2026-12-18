@@ -15,7 +15,7 @@ export const INITIAL_ENTER_GRACE_MS = 3 * 60 * 1000;
 export interface NotifyPayload {
   title: string;
   body: string;
-  data: { placeId: string; kind: 'arrival' };
+  data: { placeId: string; kind: 'arrival'; brandIds: number[] };
   bundle: BundleBrand[];
 }
 
@@ -43,16 +43,21 @@ export async function updatePlaceCache(
   deps: CacheDeps,
 ): Promise<{ source: 'server' | 'cache'; failedBrands: string[]; norms: string[] }> {
   const { repo } = deps;
+  // 특정 장소는 서버가 모른다. 캐시 행을 로컬에서 다시 채운다.
+  repo.restoreFixedPlaces(deps.now().getTime());
   const brands = repo.activeBrands();
   const norms = brands.map((b) => b.normName);
-  if (!brands.length) return { source: 'cache', failedBrands: [], norms };
+  const asked = brands.filter((b) => !b.place);
+  // 서버에 물을 브랜드가 없으면 캐시로 대신한 것이 없다. 'cache'로 돌려주면 오프라인으로 오해한다.
+  if (!asked.length) return { source: 'server', failedBrands: [], norms };
+  const askedNorms = asked.map((b) => b.normName);
   try {
     const res = await deps.fetchNearby(
       me,
-      brands.map((b) => b.name),
+      asked.map((b) => b.name),
     );
     // 서버가 실패한 브랜드는 기존 캐시를 지우지 않는다.
-    const okNorms = norms.filter((n) => !res.failed.includes(n));
+    const okNorms = askedNorms.filter((n) => !res.failed.includes(n));
     repo.replacePlaces(
       okNorms,
       res.places
@@ -135,6 +140,7 @@ export function handleRegionEvent(regionId: string | undefined, enter: boolean, 
     now,
     settings,
     lastAlerts: repo.lastAlerts(),
+    lastPlaceAlerts: repo.lastPlaceAlerts(),
     mutedPlaceIds: new Set(repo.mutedPlaces().map((m) => m.placeId)),
     activeBrandNorms: new Set(brands.map((b) => b.normName)),
   };
@@ -166,6 +172,7 @@ export function handleRegionEvent(regionId: string | undefined, enter: boolean, 
       {
         placeId: entered.id,
         placeName: entered.name,
+        placeIds: bundle.map((b) => b.placeId),
         brandNorms: bundle.map((b) => b.brandNorm),
         brands: bundle.map((b) => b.brandName).join('·'),
         itemsSummary: bundle.flatMap((b) => b.remainingItems).join(', '),
@@ -174,5 +181,11 @@ export function handleRegionEvent(regionId: string | undefined, enter: boolean, 
       },
       now.getTime(),
     );
-  return { kind: 'notify', payload: { title, body, data: { placeId: entered.id, kind: 'arrival' }, bundle }, commit };
+  // "샀어요"는 브랜드 id로 찾는다. 알림 뒤에 지우고 같은 이름으로 다시 만든 브랜드를 건드리지 않기 위해서다.
+  const brandIds = bundle.map((x) => byNorm.get(x.brandNorm)?.id).filter((id): id is number => id != null);
+  return {
+    kind: 'notify',
+    payload: { title, body, data: { placeId: entered.id, kind: 'arrival', brandIds }, bundle },
+    commit,
+  };
 }

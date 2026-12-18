@@ -8,6 +8,8 @@ export interface Settings {
   windowStartMin: number;
   windowEndMin: number;
   onboarded: boolean;
+  /** 이 시각(ms) 전까지 알림을 띄우지 않는다. 0이면 끄지 않음 */
+  pausedUntil: number;
 }
 
 // spec.md §5-1-3, §8: 기본 100m, 하루 1번, 오전 8시~오후 10시(추정 기본값)
@@ -17,6 +19,7 @@ export const DEFAULT_SETTINGS: Settings = {
   windowStartMin: 8 * 60,
   windowEndMin: 22 * 60,
   onboarded: false,
+  pausedUntil: 0,
 };
 
 export function parseSettings(rows: { key: string; value: string }[]): Settings {
@@ -34,7 +37,13 @@ export function parseSettings(rows: { key: string; value: string }[]): Settings 
     // 끝은 24:00(1440)까지 허용. 끝 시각은 포함하지 않으므로 1440이면 자정 직전까지 울린다.
     windowEndMin: clampMin(num('windowEndMin', DEFAULT_SETTINGS.windowEndMin), 24 * 60),
     onboarded: m.get('onboarded') === '1',
+    pausedUntil: num('pausedUntil', DEFAULT_SETTINGS.pausedUntil),
   };
+}
+
+/** "오늘은 알림 끄기": 기기 시간대 기준 다음 날 0시 */
+export function pauseUntilTomorrow(now: Date): number {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
 }
 
 export function serializeSetting<K extends keyof Settings>(key: K, value: Settings[K]): string {

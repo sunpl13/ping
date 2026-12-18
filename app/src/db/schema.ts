@@ -69,6 +69,27 @@ const MIGRATIONS: (string | ((db: Db) => void))[] = [
     if (!cols.has('title')) db.exec("ALTER TABLE alert_log ADD COLUMN title TEXT NOT NULL DEFAULT ''");
     if (!cols.has('summary')) db.exec("ALTER TABLE alert_log ADD COLUMN summary TEXT NOT NULL DEFAULT ''");
   },
+  // 3: 특정 장소 브랜드(설계 2026-12-17 7절)
+  (db) => {
+    // 2단계처럼 이미 열이 있으면 건너뛴다(버전만 되돌린 DB 대비).
+    const cols = new Set(db.all<{ name: string }>('PRAGMA table_info(brands)').map((c) => c.name));
+    for (const [col, type] of [
+      ['place_id', 'TEXT'],
+      ['place_lat', 'REAL'],
+      ['place_lng', 'REAL'],
+      ['place_category', 'TEXT'],
+      ['place_road_address', 'TEXT'],
+    ]) {
+      if (!cols.has(col)) db.exec(`ALTER TABLE brands ADD COLUMN ${col} ${type}`);
+    }
+  },
+  // 4: 재알림 간격을 지점 단위로 검사
+  `
+  CREATE TABLE IF NOT EXISTS last_place_alert (
+    place_id TEXT PRIMARY KEY,
+    fired_at INTEGER NOT NULL
+  );
+  `,
 ];
 
 export function migrate(db: Db): void {

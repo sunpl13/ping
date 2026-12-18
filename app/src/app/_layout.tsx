@@ -11,6 +11,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { initAds } from '@/ads/init';
 import { getRepo } from '@/db';
 import { arrivalPlaceIdFrom, configureNotifications } from '@/notify';
+import { handleBoughtResponse } from '@/notify/boughtTask';
 import { colors } from '@/theme';
 import { AnimatedSplash } from '@/ui/AnimatedSplash';
 import { ToastHost } from '@/ui/Toast';
@@ -19,9 +20,11 @@ SplashScreen.preventAutoHideAsync();
 configureNotifications();
 
 // 알림을 눌러 앱을 열면 도착 화면으로 간다. 내비게이터가 붙은 뒤(ready)에만 이동하고, 이동한 뒤에 지운다.
+// "샀어요" 버튼이면 이동하지 않고 체크만 한다(iOS는 버튼이 앱을 열어서 여기로 온다).
 function useArrivalFromNotification(ready: boolean) {
   const last = Notifications.useLastNotificationResponse();
   useEffect(() => {
+    if (handleBoughtResponse(last)) return;
     if (!ready) return;
     const placeId = arrivalPlaceIdFrom(last);
     if (!placeId) return;

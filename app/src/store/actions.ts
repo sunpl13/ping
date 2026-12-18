@@ -11,18 +11,21 @@ export function dataChanged(opts: { sync?: boolean } = {}): Promise<SyncOutcome 
   useUi.getState().bumpData();
   if (opts.sync === false) return Promise.resolve(null);
   const me = useLocationStore.getState().me ?? undefined;
-  const sync = syncGeofences(me);
-  sync
-    .then((r) => {
+  // 백그라운드 작업이 동기화가 끝날 때까지 기다릴 수 있게 Promise를 돌려준다.
+  return syncGeofences(me)
+    .then((r): SyncOutcome => {
       if (r.status === 'no_location') {
         useUi.getState().setPlacesStatus('no_location');
-        return;
+        return r;
       }
       const failed = r.status === 'ok' || r.status === 'no_background' ? r.failedBrands.length > 0 : false;
       const offline = (r.status === 'ok' || r.status === 'no_background') && r.source === 'cache';
       useUi.getState().setPlacesStatus(offline ? 'error' : failed ? 'partial' : 'ok');
+      return r;
     })
-    .catch(() => useUi.getState().setPlacesStatus('error'))
+    .catch(() => {
+      useUi.getState().setPlacesStatus('error');
+      return null;
+    })
     .finally(() => useUi.getState().bumpData());
-  return sync.catch(() => null);
 }
