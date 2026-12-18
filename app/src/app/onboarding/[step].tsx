@@ -141,12 +141,20 @@ function Permissions({ onNext }: { onNext: () => void }) {
           <Button label="나중에 할게요" variant="ghost" onPress={onNext} />
         </>
       }>
-      <Text variant="title">{'📍 매장 근처를 지날 때\n알려 드리려면 위치가 필요해요'}</Text>
-      <Text color={colors.sub}>
-        앱을 닫아 두어도 알림이 오도록 위치 접근을 <Text variant="bodyBold">항상 허용</Text>으로 골라 주세요.
+      <Text variant="title">매장 근처 알림에 위치가 필요해요</Text>
+      <Text>
+        Ping은 앱이 종료되었거나 사용 중이 아닐 때도 위치 데이터를 수집하여 매장 근처 알림 기능을 지원합니다.
       </Text>
-      <InfoRow icon={<LocateIcon color={colors.lime} />} title="위치" body="정확한 위치는 서버로 보내지 않아요." />
-      <InfoRow icon={<BellIcon color={colors.lime} />} title="알림" body="매장 근처에서만, 정한 시간에만 보내요." />
+      <InfoRow
+        icon={<LocateIcon color={colors.lime} />}
+        title="위치"
+        body="주변 지점을 찾기 위해 대략적인 위치와 등록한 브랜드를 서버로 보내요. 정확한 위치는 서버로 보내지 않아요."
+      />
+      <InfoRow
+        icon={<BellIcon color={colors.lime} />}
+        title="알림"
+        body="휴대폰에서 매장까지 거리를 확인해, 정한 시간에 선택한 반경(100m 또는 300m)에 들어오면 살 물건을 알려 드려요."
+      />
     </Body>
   );
 }
