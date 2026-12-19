@@ -105,7 +105,7 @@ jobs:
       github.event.inputs.platform == 'ios' || github.event.inputs.platform == 'both'
     runs-on: [self-hosted, macOS]
     environment: production
-    timeout-minutes: 90
+    timeout-minutes: 150
     env:
       # 회사 네트워크의 TLS 검사 인증서를 Node(EAS CLI)가 믿게 한다(handoff.md §2)
       NODE_OPTIONS: --use-system-ca
@@ -130,6 +130,10 @@ jobs:
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
+
+      # 이 맥의 다른 EAS 로컬 빌드(overall-fe 등)가 끝날 때까지 기다려 네이티브 빌드를 한 번에 하나만 돌린다
+      - name: 다른 네이티브 빌드가 끝날 때까지 대기
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/wait-for-native-build-idle.sh" 60
 
       # 중단된 로컬 빌드가 남긴 EAS 임시 키체인이 codesign 을 막지 않게 치운다
       - name: 남은 EAS 임시 키체인 정리
@@ -162,10 +166,13 @@ jobs:
       github.event.inputs.platform == 'android' || github.event.inputs.platform == 'both'
     runs-on: [self-hosted, macOS]
     environment: production
-    timeout-minutes: 90
+    timeout-minutes: 150
     env:
       NODE_OPTIONS: --use-system-ca
       OUT_DIR: ${{ github.workspace }}/../ping-builds/${{ github.ref_name }}
+      # Gradle 데몬은 빌드가 끝나도 1~2GB를 잡고 몇 시간 남는다. 이 빌드에서는 데몬을 띄우지 않는다.
+      # (빌드 뒤 pkill 로 지우면 같은 맥의 다른 저장소 빌드 데몬까지 죽일 수 있어 쓰지 않는다)
+      GRADLE_OPTS: -Dorg.gradle.daemon=false
     defaults:
       run:
         working-directory: app
@@ -184,6 +191,10 @@ jobs:
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
+
+      # 이 맥의 다른 EAS 로컬 빌드(overall-fe 등)가 끝날 때까지 기다려 네이티브 빌드를 한 번에 하나만 돌린다
+      - name: 다른 네이티브 빌드가 끝날 때까지 대기
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/wait-for-native-build-idle.sh" 60
 
       - name: EAS Build Android (production, local)
         id: build

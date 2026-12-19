@@ -46,7 +46,11 @@ EAS 클라우드 빌드는 쓰지 않는다(플랜 한도 30회). 빌드는 맥�
 
 빌드 도구는 overall 빌드에 쓰는 것을 그대로 쓴다: JDK 17(`/opt/homebrew/opt/openjdk@17`), Android SDK(`/opt/homebrew/share/android-commandlinetools`), Xcode, CocoaPods, fastlane. 없으면 `actions/mac-build-env` 가 무엇이 없는지 알려 주고 멈춘다.
 
-> 두 러너가 동시에 빌드하면 맥이 무거워진다. iOS 빌드 전 임시 키체인 정리는 다른 EAS 로컬 빌드가 돌고 있으면 건너뛴다.
+> 이 맥은 메모리 16GB 라 네이티브 빌드를 한 번에 하나만 돌린다. Ping 빌드는 시작 전에 다른 EAS 로컬 빌드
+> (`eas-cli-local-build-plugin`, overall-fe 포함)가 끝날 때까지 최대 60분 기다린다(`scripts/wait-for-native-build-idle.sh`).
+> 양쪽을 모두 막으려면 overall-fe 의 빌드 워크플로에도 같은 단계를 넣어야 한다.
+> Android 빌드는 Gradle 데몬을 띄우지 않는다(`GRADLE_OPTS=-Dorg.gradle.daemon=false`) — 빌드 뒤 메모리를 잡고 남지 않게.
+> 빌드하지 않을 때 Docker Desktop 은 꺼 두는 편이 낫다(VM 에 8GB 가 배정돼 있다).
 
 ### 2. 저장소 시크릿
 
