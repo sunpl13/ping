@@ -1,0 +1,203 @@
+# 맥 셀프호스티드 러너에서 EAS 로컬 production 빌드 후 스토어에 올린다.
+# EAS 클라우드 빌드 횟수(플랜 한도)를 쓰지 않는다. 방식은 OVRL/overall-fe 의 eas-store-submit.yml 과 같다.
+#
+# 트리거
+#   - push: `app-v*` 태그(예: app-v1.0.1)
+#   - workflow_dispatch: 수동(플랫폼 선택). Run workflow 의 ref 에서 **태그**를 골라야 한다(아래 가드)
+#
+# 순서
+#   1. test: app-ci.yml(타입·린트·유닛·E2E)을 GitHub 호스티드 러너에서 먼저 돌린다. 실패하면 빌드하지 않는다
+#   2. ios / android: 맥 러너에서 `eas build --local` → `eas submit`
+#      - iOS: TestFlight(App Store Connect, eas.json submit.production.ios.ascAppId)
+#      - Android: Google Play 내부 테스트 트랙 초안(eas.json submit.production.android)
+#
+# 태그 컨벤션: annotated 태그 `app-v<semver>` 를 app/app.config.ts 의 version 이 그 버전인 `main` 커밋에만 단다.
+#   태그는 옮기거나 지우지 않는다. 잘못 달았으면 새 패치 버전으로 다시 끊는다.
+#   빌드 번호는 EAS 원격 값(appVersionSource: remote, autoIncrement)이 올린다.
+#
+# 전제(.github/RELEASE.md)
+#   - 이 저장소(sunpl13/ping)에 등록한 macOS 셀프호스티드 러너(라벨: self-hosted, macOS)
+#   - 맥에 JDK 17, Android SDK, Xcode, CocoaPods, fastlane
+#   - Secrets: EXPO_TOKEN
+#   - 앱 환경변수(네이버 지도·Supabase·AdMob)와 서명 자격증명은 EAS(production 환경·원격 자격증명)에서 받는다
+#
+# 공개 저장소라 맥 러너는 태그 push·수동 실행(쓰기 권한이 있는 사람만 가능)에만 쓴다. PR 에서는 돌지 않는다.
+name: App Release (EAS local build → Store)
+
+on:
+  push:
+    tags:
+      - "app-v*"
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "빌드·제출할 플랫폼"
+        required: true
+        type: choice
+        options:
+          - both
+          - ios
+          - android
+
+concurrency:
+  group: app-release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # 오배포 방지 가드: 태그 ref 이고, 태그 버전이 앱 버전과 같고, 태그 커밋이 main 에 있어야 한다.
+  # push·workflow_dispatch 모두에 적용한다. 맥을 잡기 전에 싼 러너에서 먼저 거른다.
+  guard:
+    name: 릴리스 태그 확인
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 태그·버전·main 확인
+        id: check
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
+            echo "::error::스토어 제출은 'app-v<semver>' 태그 ref 에서만 실행합니다(현재 ref_type=${GITHUB_REF_TYPE}, ref=${TAG}). 수동 실행도 Run workflow 의 ref 에서 태그를 고르세요."
+            exit 1
+          fi
+          case "${TAG}" in
+            app-v*) ;;
+            *) echo "::error::태그 '${TAG}' 는 'app-v<semver>' 형식이 아닙니다."; exit 1 ;;
+          esac
+          TAG_VERSION="${TAG#app-v}"
+          # app.config.ts 는 TS 라 정규식으로 version 한 줄을 읽는다(정확히 1개가 아니면 실패)
+          APP_VERSION="$(node -e '
+            const src = require("fs").readFileSync("app/app.config.ts", "utf8");
+            const hits = [...src.matchAll(/^\s*version:\s*["\x27]([^"\x27]+)["\x27],?\s*$/gm)];
+            if (hits.length !== 1) { console.error(`version 줄을 1개 찾지 못했습니다(${hits.length}개)`); process.exit(1); }
+            console.log(hits[0][1]);
+          ')"
+          echo "tag=${TAG} tag_version=${TAG_VERSION} app.config.ts version=${APP_VERSION}"
+          if [ "${TAG_VERSION}" != "${APP_VERSION}" ]; then
+            echo "::error::태그 버전(${TAG_VERSION})이 app/app.config.ts 의 version(${APP_VERSION})과 다릅니다. version 을 올린 main 커밋에 'app-v${APP_VERSION}' 태그를 다세요."
+            exit 1
+          fi
+          # 배포 빌드는 main 에서만 만든다(docs/ping-mvp/handoff.md)
+          if ! git merge-base --is-ancestor "${GITHUB_SHA}" origin/main; then
+            echo "::error::태그 커밋(${GITHUB_SHA})이 main 에 없습니다. main 에 머지된 커밋에만 태그를 다세요."
+            exit 1
+          fi
+          echo "version=${APP_VERSION}" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: 검사(타입·린트·유닛·E2E)
+    needs: guard
+    uses: ./.github/workflows/app-ci.yml
+
+  ios:
+    name: iOS 빌드 → TestFlight
+    needs: [guard, test]
+    if: >-
+      github.event_name == 'push' ||
+      github.event.inputs.platform == 'ios' || github.event.inputs.platform == 'both'
+    runs-on: [self-hosted, macOS]
+    environment: production
+    timeout-minutes: 90
+    env:
+      # 회사 네트워크의 TLS 검사 인증서를 Node(EAS CLI)가 믿게 한다(handoff.md §2)
+      NODE_OPTIONS: --use-system-ca
+      OUT_DIR: ${{ github.workspace }}/../ping-builds/${{ github.ref_name }}
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/mac-build-env
+        with:
+          require_ios: "true"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - run: npm ci
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      # 중단된 로컬 빌드가 남긴 EAS 임시 키체인이 codesign 을 막지 않게 치운다
+      - name: 남은 EAS 임시 키체인 정리
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/clean-stale-eas-keychains.sh"
+
+      # 스펙 목록이 낡으면 pod install 이 "could not find compatible versions" 로 실패한다(handoff.md §2)
+      - name: CocoaPods 스펙 목록 갱신
+        run: pod repo update
+
+      - name: EAS Build iOS (production, local)
+        id: build
+        shell: bash
+        run: |
+          mkdir -p "$OUT_DIR"
+          IPA="$OUT_DIR/ping-${{ needs.guard.outputs.version }}.ipa"
+          rm -f "$IPA"
+          eas build --platform ios --profile production --local --non-interactive --output "$IPA"
+          test -s "$IPA" || { echo "::error::IPA 가 만들어지지 않았습니다: $IPA"; exit 1; }
+          ls -lh "$IPA"
+          echo "path=$IPA" >> "$GITHUB_OUTPUT"
+
+      - name: EAS Submit iOS (TestFlight)
+        run: eas submit --platform ios --profile production --path "${{ steps.build.outputs.path }}" --non-interactive --wait
+
+  android:
+    name: Android 빌드 → Google Play 내부 테스트
+    needs: [guard, test]
+    if: >-
+      github.event_name == 'push' ||
+      github.event.inputs.platform == 'android' || github.event.inputs.platform == 'both'
+    runs-on: [self-hosted, macOS]
+    environment: production
+    timeout-minutes: 90
+    env:
+      NODE_OPTIONS: --use-system-ca
+      OUT_DIR: ${{ github.workspace }}/../ping-builds/${{ github.ref_name }}
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/mac-build-env
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - run: npm ci
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: EAS Build Android (production, local)
+        id: build
+        shell: bash
+        run: |
+          mkdir -p "$OUT_DIR"
+          AAB="$OUT_DIR/ping-${{ needs.guard.outputs.version }}.aab"
+          rm -f "$AAB"
+          eas build --platform android --profile production --local --non-interactive --output "$AAB"
+          test -s "$AAB" || { echo "::error::AAB 가 만들어지지 않았습니다: $AAB"; exit 1; }
+          ls -lh "$AAB"
+          echo "path=$AAB" >> "$GITHUB_OUTPUT"
+
+      # eas.json submit.production.android: 내부 테스트 트랙, 초안(draft). Play Console 에서 검토 후 출시한다.
+      # EAS 에 Google 서비스 계정 키가 있어야 한다. 없으면 이 단계만 실패하고 AAB 는 OUT_DIR 에 남는다.
+      - name: EAS Submit Android (Play 내부 테스트, 초안)
+        run: eas submit --platform android --profile production --path "${{ steps.build.outputs.path }}" --non-interactive --wait
