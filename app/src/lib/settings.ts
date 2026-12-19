@@ -1,4 +1,22 @@
-export type RadiusM = 100 | 300;
+/** 알림 반경(m). RADIUS_STEPS 중 하나 */
+export type RadiusM = number;
+
+// 설정 슬라이더가 고를 수 있는 반경. 50m 단위.
+// 100m 미만은 도심 위치 오차로 알림이 늦거나 빠질 수 있어 뺀다(spec.md 결정 표).
+export const RADIUS_MIN = 100;
+export const RADIUS_MAX = 300;
+export const RADIUS_STEP = 50;
+export const RADIUS_STEPS: readonly RadiusM[] = Array.from(
+  { length: (RADIUS_MAX - RADIUS_MIN) / RADIUS_STEP + 1 },
+  (_, i) => RADIUS_MIN + i * RADIUS_STEP,
+);
+
+/** 저장된 값이 범위 밖이거나 단위에 맞지 않으면 가장 가까운 칸으로 맞춘다 */
+export function snapRadius(v: number): RadiusM {
+  if (!Number.isFinite(v)) return DEFAULT_SETTINGS.radiusM;
+  const clamped = Math.min(RADIUS_MAX, Math.max(RADIUS_MIN, v));
+  return RADIUS_MIN + Math.round((clamped - RADIUS_MIN) / RADIUS_STEP) * RADIUS_STEP;
+}
 export type Cooldown = 'hour' | 'day';
 
 export interface Settings {
@@ -31,7 +49,7 @@ export function parseSettings(rows: { key: string; value: string }[]): Settings 
   const radius = num('radiusM', DEFAULT_SETTINGS.radiusM);
   const cooldown = m.get('cooldown');
   return {
-    radiusM: radius === 300 ? 300 : 100,
+    radiusM: snapRadius(radius),
     cooldown: cooldown === 'hour' ? 'hour' : 'day',
     windowStartMin: clampMin(num('windowStartMin', DEFAULT_SETTINGS.windowStartMin), 24 * 60 - 1),
     // 끝은 24:00(1440)까지 허용. 끝 시각은 포함하지 않으므로 1440이면 자정 직전까지 울린다.

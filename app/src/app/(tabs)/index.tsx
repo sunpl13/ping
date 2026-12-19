@@ -20,7 +20,7 @@ import { useLocationStore } from '@/store/location';
 import { useUi } from '@/store/ui';
 import { colors, radius } from '@/theme';
 import { Button } from '@/ui/Button';
-import { LocateIcon, PlusIcon } from '@/ui/icons';
+import { ChevronRightIcon, LocateIcon, PlusIcon } from '@/ui/icons';
 import { Logo } from '@/ui/Logo';
 import { haptic } from '@/ui/motion';
 import { PressableScale } from '@/ui/PressableScale';
@@ -205,12 +205,22 @@ export default function MapScreen() {
         ) : null}
         <View style={styles.topBar} pointerEvents="box-none">
           <Logo size={24} />
-          <View style={styles.countChip} accessibilityLabel={`살 것 ${remainingTotal}개`}>
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel={`살 것 ${remainingTotal}개`}
+            accessibilityHint="목록 탭으로 이동해요"
+            hitSlop={6}
+            onPress={() => {
+              haptic.light();
+              router.navigate('/list');
+            }}
+            style={styles.countChip}>
             <Text variant="caption">살 것 </Text>
             <Text variant="number" color={colors.lime}>
               {remainingTotal}
             </Text>
-          </View>
+            <ChevronRightIcon size={14} color={colors.sub} />
+          </PressableScale>
           <View style={{ flex: 1 }} />
           <Pressable
             accessibilityRole="button"
@@ -278,7 +288,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.card,
     borderRadius: 999,
-    paddingHorizontal: 12,
+    paddingLeft: 12,
+    paddingRight: 8,
+    gap: 2,
     height: 32,
     borderWidth: 1,
     borderColor: colors.line,
