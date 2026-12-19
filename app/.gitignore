@@ -41,3 +41,8 @@ example
 # generated native folders
 /ios
 /android
+
+# E2E (Playwright)
+dist-e2e/
+test-results/
+playwright-report/

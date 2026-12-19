@@ -47,6 +47,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/jest": "^30.0.0",
     "@types/ngeohash": "^0.6.8",
     "@types/react": "~19.3.0",
@@ -64,14 +65,18 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "format": "prettier --write \"src/**/*.{ts,tsx}\" \"__tests__/**/*.ts\" index.ts app.config.ts"
+    "format": "prettier --write \"src/**/*.{ts,tsx}\" \"__tests__/**/*.ts\" index.ts app.config.ts",
+    "e2e:build": "PING_E2E=1 EXPO_PUBLIC_SUPABASE_URL=http://localhost:8790/__supabase EXPO_PUBLIC_SUPABASE_ANON_KEY=e2e-anon EXPO_PUBLIC_TRIAL=1 EXPO_PUBLIC_CONTACT_EMAIL= expo export -p web --output-dir dist-e2e",
+    "e2e": "playwright test",
+    "e2e:ui": "playwright test --ui"
   },
   "private": true,
   "jest": {
     "preset": "jest-expo",
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "/__tests__/helpers/"
+      "/__tests__/helpers/",
+      "/e2e/"
     ]
   }
 }

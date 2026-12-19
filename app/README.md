@@ -18,3 +18,12 @@ npm run typecheck
 npm run lint
 npm test
 ```
+
+## E2E (Playwright)
+
+웹 빌드로 화면 흐름을 확인한다. 자세한 내용은 `e2e/README.md`.
+
+```bash
+npx playwright install chromium   # 처음 한 번
+npm run e2e:build && npm run e2e
+```
