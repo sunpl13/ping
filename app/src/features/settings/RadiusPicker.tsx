@@ -1,6 +1,7 @@
-import { NaverMapCircleOverlay, NaverMapView } from '@mj-studio/react-native-naver-map';
+import { NaverMapCircleOverlay, NaverMapView, type NaverMapViewRef } from '@mj-studio/react-native-naver-map';
+import { useIsFocused } from 'expo-router';
 import type React from 'react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type LayoutChangeEvent, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { runOnJS } from 'react-native-reanimated';
@@ -28,9 +29,25 @@ export function radiusHint(r: RadiusM): string {
  * 끄는 동안에는 원만 바뀌고, 손을 뗄 때 한 번 저장한다(저장마다 지오펜스를 다시 등록하므로).
  */
 export function RadiusPicker({ value, onCommit }: { value: RadiusM; onCommit: (r: RadiusM) => void }) {
-  // 지도 가운데는 화면을 열 때 한 번 정한다. 위치가 바뀔 때마다 지도를 다시 그리지 않는다.
-  const [me] = useState(() => useLocationStore.getState().me);
+  // 지도 가운데는 설정 탭에 들어올 때와 첫 위치를 받았을 때만 최신 위치로 옮긴다.
+  // 위치가 바뀔 때마다 옮기면 미리보기가 계속 흔들리고 다시 그려진다.
+  const mapRef = useRef<NaverMapViewRef>(null);
+  const isFocused = useIsFocused();
+  const hasMe = useLocationStore((s) => s.me != null);
+  const [me, setMe] = useState(() => useLocationStore.getState().me);
+  // 탭에 들어오거나 첫 위치가 생기는 순간을 렌더 중에 알아채 그때의 최신 위치를 쓴다.
+  const trigger = `${isFocused}|${hasMe}`;
+  const [seen, setSeen] = useState(trigger);
+  if (trigger !== seen) {
+    setSeen(trigger);
+    const latest = useLocationStore.getState().me;
+    if (isFocused && latest) setMe(latest);
+  }
   const center = me ?? SEOUL_CITY_HALL;
+  const { latitude, longitude } = center;
+  useEffect(() => {
+    mapRef.current?.animateCameraTo({ latitude, longitude, zoom: MAP_ZOOM, duration: 0 });
+  }, [latitude, longitude]);
   const [draft, setDraft] = useState<RadiusM | null>(null);
   const shown = draft ?? value;
   const index = Math.max(0, RADIUS_STEPS.indexOf(shown));
@@ -51,6 +68,8 @@ export function RadiusPicker({ value, onCommit }: { value: RadiusM; onCommit: (r
       setDraft(next);
     }
   };
+  // 시스템이 제스처를 취소하면 저장하지 않고 저장된 반경으로 되돌린다.
+  const cancel = () => setDraft(null);
   const commit = (x?: number) => {
     const next = x != null && width ? RADIUS_STEPS[indexAt(x)] : shown;
     if (x != null && next !== shown) haptic.select();
@@ -66,13 +85,14 @@ export function RadiusPicker({ value, onCommit }: { value: RadiusM; onCommit: (r
     .onUpdate((e) => {
       runOnJS(move)(e.absoluteX - trackX);
     })
-    .onEnd((e) => {
-      runOnJS(commit)(e.absoluteX - trackX);
+    .onEnd((e, success) => {
+      if (success) runOnJS(commit)(e.absoluteX - trackX);
+      else runOnJS(cancel)();
     });
   const tap = Gesture.Tap()
     .hitSlop({ vertical: 14 })
-    .onEnd((e) => {
-      runOnJS(commit)(e.absoluteX - trackX);
+    .onEnd((e, success) => {
+      if (success) runOnJS(commit)(e.absoluteX - trackX);
     });
 
   const step = (d: number) => {
@@ -88,6 +108,7 @@ export function RadiusPicker({ value, onCommit }: { value: RadiusM; onCommit: (r
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants">
         <NaverMapView
+          ref={mapRef}
           style={{ flex: 1 }}
           initialCamera={{ ...center, zoom: MAP_ZOOM }}
           isNightModeEnabled
