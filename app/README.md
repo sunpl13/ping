@@ -27,3 +27,9 @@ npm test
 npx playwright install chromium   # 처음 한 번
 npm run e2e:build && npm run e2e
 ```
+
+## CI·릴리스
+
+PR 마다 GitHub Actions 가 타입·린트·jest·E2E 를 돌린다. 스토어 빌드는 `main` 커밋에 `app-v<버전>` 태그를 달면
+맥 셀프호스티드 러너가 로컬로 빌드해 TestFlight·Play 내부 테스트에 올린다(EAS 클라우드 빌드를 쓰지 않음).
+절차와 처음 준비는 [`../.github/RELEASE.md`](../.github/RELEASE.md).

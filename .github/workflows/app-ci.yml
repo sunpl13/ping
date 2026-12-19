@@ -1,0 +1,93 @@
+# 앱(app/) 검사: 타입·린트·유닛(jest)과 Playwright E2E.
+#
+# 트리거
+#   - pull_request / push(main): app/ 또는 이 워크플로가 바뀔 때
+#   - workflow_call: app-release.yml 이 빌드 전에 이 검사를 먼저 돌린다
+#   - workflow_dispatch: 수동
+#
+# GitHub 호스티드 러너(ubuntu-latest)에서 돈다. 공개 저장소라 분 제한이 없고,
+# 맥 셀프호스티드 러너는 태그로만 도는 빌드(app-release.yml)에만 쓴다(PR 코드가 맥에서 돌지 않게).
+#
+# E2E 는 Expo 웹 빌드를 띄우고 서버 응답을 Playwright 가 가로채므로 비밀값이 필요 없다(app/e2e/README.md).
+name: App CI
+
+on:
+  pull_request:
+    paths:
+      - "app/**"
+      - ".github/workflows/app-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - ".github/workflows/app-ci.yml"
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  # workflow_call 로 불릴 때는 부르는 쪽(릴리스)과 그룹이 겹치지 않게 이름을 나눈다
+  group: app-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: app
+
+jobs:
+  check:
+    name: 타입·린트·유닛 테스트
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test -- --ci
+
+  e2e:
+    name: E2E (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - run: npm ci
+
+      - name: Playwright 브라우저 설치
+        run: npx playwright install --with-deps chromium
+
+      # 웹 빌드(dist-e2e). 네이티브 모듈은 e2e/web-mocks 가짜로 바뀐다(metro.config.js, PING_E2E=1)
+      - name: E2E 웹 빌드
+        run: npm run e2e:build
+
+      - name: E2E 실행
+        run: npm run e2e
+        env:
+          CI: "1"
+
+      - name: 실패 리포트 올리기
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            app/playwright-report/
+            app/test-results/
+          retention-days: 7
