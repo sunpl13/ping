@@ -123,6 +123,19 @@ describe('repo: 설정·알림·데이터 지우기', () => {
     expect(repo.getSettings()).toMatchObject({ radiusM: 300, cooldown: 'hour', onboarded: true });
   });
 
+  it('알림 반경은 100~300m, 50m 단위로 맞춘다', () => {
+    const r = (v: string) => parseSettings([{ key: 'radiusM', value: v }]).radiusM;
+    expect(['100', '150', '200', '250', '300'].map(r)).toEqual([100, 150, 200, 250, 300]);
+    expect(r('50')).toBe(100);
+    expect(r('120')).toBe(100);
+    expect(r('130')).toBe(150);
+    expect(r('900')).toBe(300);
+    expect(r('abc')).toBe(100);
+    const repo = memoryRepo();
+    repo.setSetting('radiusM', 150);
+    expect(repo.getSettings().radiusM).toBe(150);
+  });
+
   it('알림 내역은 30일만 보이고 오래된 것은 지운다', () => {
     const repo = memoryRepo();
     const day = 24 * 60 * 60 * 1000;

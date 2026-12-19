@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getRepo } from '@/db';
 import type { Repo } from '@/db/repo';
+import { RadiusPicker, radiusHint } from '@/features/settings/RadiusPicker';
 import { stopAllGeofences } from '@/geofence/native';
 import { useRepoQuery } from '@/hooks/useRepoQuery';
 import { useTabBarInset } from '@/hooks/useTabBarInset';
@@ -130,18 +131,9 @@ export default function SettingsScreen() {
         </Section>
 
         <Section title="알림 반경">
-          <Segmented
-            options={[
-              { label: '100m', value: 100 as const },
-              { label: '300m', value: 300 as const },
-            ]}
-            value={settings.radiusM}
-            onChange={(v) => set('radiusM', v, true)}
-          />
+          <RadiusPicker value={settings.radiusM} onCommit={(r) => set('radiusM', r, true)} />
           <Text variant="caption" color={colors.sub}>
-            {settings.radiusM === 300
-              ? '300m는 걸어서 4분쯤 되는 거리예요. 조금 일찍 알려 드려요.'
-              : '100m는 매장이 거의 보이는 거리예요.'}
+            {radiusHint(settings.radiusM)}
           </Text>
         </Section>
 
