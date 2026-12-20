@@ -8,8 +8,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const REVIEW_MIN_DONE = 2;
 /** 처음 "모두 샀어요"를 누른 뒤 이만큼 지나야 묻는다. 설치 당일 시험 삼아 눌러 보는 경우를 거른다 */
 export const REVIEW_MIN_AGE_MS = 3 * DAY_MS;
-/** 한 번 물은 뒤 다시 묻기까지. iOS 한도(1년 3번)보다 적게, 1년에 최대 2번만 요청한다 */
-export const REVIEW_COOLDOWN_MS = 180 * DAY_MS;
+/**
+ * 한 번 물은 뒤 다시 묻기까지. 어느 365일 구간을 잡아도 최대 2번만 요청해 iOS 한도(3번)보다 적게 쓴다.
+ * 180일이면 0·180·360일째에 3번이 되므로 365/2보다 긴 183일로 둔다.
+ */
+export const REVIEW_COOLDOWN_MS = 183 * DAY_MS;
 
 export interface ReviewState {
   /** 처음 "모두 샀어요"를 누른 시각 */

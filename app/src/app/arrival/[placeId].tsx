@@ -182,7 +182,11 @@ export default function Arrival() {
                     const wasDone = b.allDoneAt != null;
                     const r = getRepo().setItemChecked(item.id, next, Date.now());
                     if (r?.brandDone) onBrandDone(b.name);
-                    if (!r?.brandDone) setDoneBrands((xs) => xs.filter((n) => n !== b.name));
+                    if (!r?.brandDone) {
+                      setDoneBrands((xs) => xs.filter((n) => n !== b.name));
+                      // "모두 샀어요"를 되돌렸으면 리뷰도 묻지 않는다(다시 하나씩 체크해 끝내도 마찬가지)
+                      askReview.current = false;
+                    }
                     dataChanged({ sync: r != null && (r.brandDone || wasDone) });
                   }}
                 />

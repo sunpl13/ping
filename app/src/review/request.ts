@@ -9,7 +9,12 @@ import { shouldAskReview } from './policy';
  * 창 요청은 화면이 정리된 뒤 requestReviewOnce로 따로 한다.
  */
 export function noteAllBought(repo: Repo, now: number): boolean {
-  return shouldAskReview(repo.recordReviewDone(now), now);
+  try {
+    return shouldAskReview(repo.recordReviewDone(now), now);
+  } catch {
+    // 기록이 실패해도 "모두 샀어요" 처리(안내·화면 갱신)는 계속돼야 한다
+    return false;
+  }
 }
 
 /**

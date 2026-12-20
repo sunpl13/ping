@@ -33,14 +33,28 @@ describe('리뷰 요청 기준', () => {
     expect(shouldAskReview(s, T + REVIEW_MIN_AGE_MS)).toBe(true);
   });
 
-  it('한 번 물은 뒤 180일 동안은 다시 묻지 않는다', () => {
+  it('한 번 물은 뒤 183일 동안은 다시 묻지 않는다', () => {
     const s = { firstDoneAt: T, doneCount: 5, askedAt: T + 10 * DAY };
     expect(shouldAskReview(s, T + 10 * DAY + REVIEW_COOLDOWN_MS - 1)).toBe(false);
     expect(shouldAskReview(s, T + 10 * DAY + REVIEW_COOLDOWN_MS)).toBe(true);
   });
 
-  it('1년에 최대 2번만 요청한다(iOS 한도 3번보다 적게)', () => {
-    expect(Math.ceil((365 * DAY) / REVIEW_COOLDOWN_MS)).toBeLessThanOrEqual(3);
+  it('어느 365일 구간에서도 최대 2번만 요청한다(iOS 한도 3번보다 적게)', () => {
+    // 매일 "모두 샀어요"를 누르는 사람에게 2년 동안 몇 번 묻는지 따라가 본다
+    let s = recordDone(EMPTY_REVIEW_STATE, T);
+    const asked: number[] = [];
+    for (let day = 1; day <= 730; day++) {
+      const now = T + day * DAY;
+      s = recordDone(s, now);
+      if (shouldAskReview(s, now)) {
+        asked.push(now);
+        s = { ...s, askedAt: now };
+      }
+    }
+    expect(asked.length).toBeGreaterThan(0);
+    for (const start of asked) {
+      expect(asked.filter((t) => t >= start && t < start + 365 * DAY).length).toBeLessThanOrEqual(2);
+    }
   });
 
   it('기기 시계가 되돌아가 askedAt이 미래면 묻지 않는다', () => {
@@ -89,6 +103,14 @@ describe('리뷰 요청 저장·호출', () => {
   it('요청이 실패해도 오류를 던지지 않는다', async () => {
     requestReview.mockRejectedValue(new Error('ERR_STORE_REVIEW_FAILED'));
     await expect(requestReviewOnce(memoryRepo(), T)).resolves.toBe(false);
+  });
+
+  it('기록이 실패해도 오류를 던지지 않고 묻지 않는다', () => {
+    const repo = memoryRepo();
+    jest.spyOn(repo, 'recordReviewDone').mockImplementation(() => {
+      throw new Error('SQLITE_FULL');
+    });
+    expect(noteAllBought(repo, T)).toBe(false);
   });
 
   it('"내 데이터 모두 지우기" 뒤에도 기록이 남는다', () => {
