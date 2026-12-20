@@ -1,6 +1,6 @@
 import { normalizeBrand } from '@/lib/brand';
 import { parseSettings, serializeSetting, type Settings } from '@/lib/settings';
-import { EMPTY_REVIEW_STATE, parseReviewState, recordDone, type ReviewState } from '@/review/policy';
+import { EMPTY_REVIEW_STATE, parseReviewState, recordDone, shouldAskReview, type ReviewState } from '@/review/policy';
 
 import type { Db, Param } from './types';
 
@@ -371,11 +371,18 @@ export function createRepo(db: Db) {
       });
       return n;
     },
-    checkAllItems(brandId: number, now: number) {
+    /** 브랜드의 남은 품목을 모두 체크하고, 실제로 체크된 품목 수를 돌려준다(이미 다 샀으면 0) */
+    checkAllItems(brandId: number, now: number): number {
+      let changed = 0;
       db.tx(() => {
-        db.run('UPDATE items SET checked_at = ? WHERE brand_id = ? AND checked_at IS NULL', now, brandId);
+        changed = db.run(
+          'UPDATE items SET checked_at = ? WHERE brand_id = ? AND checked_at IS NULL',
+          now,
+          brandId,
+        ).changes;
         refreshDone(brandId, now);
       });
+      return changed;
     },
     deleteBrands(ids: number[]) {
       if (!ids.length) return;
@@ -587,8 +594,19 @@ export function createRepo(db: Db) {
       });
       return next;
     },
-    markReviewAsked(now: number) {
-      db.tx(() => putReviewState({ ...readReviewState(), askedAt: now }));
+    /**
+     * 지금도 리뷰를 물어도 되는지 다시 보고, 되면 물어본 시각을 기록한 뒤 true를 돌려준다.
+     * 읽기와 기록을 한 트랜잭션에서 하므로, 요청이 겹쳐도 한쪽만 true를 받는다.
+     */
+    claimReviewAsk(now: number): boolean {
+      let claimed = false;
+      db.tx(() => {
+        const s = readReviewState();
+        if (!shouldAskReview(s, now)) return;
+        putReviewState({ ...s, askedAt: now });
+        claimed = true;
+      });
+      return claimed;
     },
 
     // ── 브랜드 요청 ──

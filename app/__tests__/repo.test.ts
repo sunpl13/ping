@@ -41,6 +41,14 @@ describe('repo: 브랜드·품목', () => {
     expect(repo.activeBrands()[0].items.map((i) => i.name)).toEqual(['c']);
   });
 
+  it('모두 체크는 실제로 체크된 품목 수를 돌려주고, 이미 다 샀으면 0', () => {
+    const repo = memoryRepo();
+    const { brandId } = repo.addBrandWithItems('다이소', [{ name: 'a' }, { name: 'b' }, { name: 'c' }], T);
+    repo.setItemChecked(repo.getBrand(brandId)!.items[0].id, true, T);
+    expect(repo.checkAllItems(brandId, T + 1)).toBe(2);
+    expect(repo.checkAllItems(brandId, T + 2)).toBe(0);
+  });
+
   it('마지막 품목을 지우면 브랜드도 지운다', () => {
     const repo = memoryRepo();
     const { brandId } = repo.addBrandWithItems('다이소', [{ name: 'a' }], T);
