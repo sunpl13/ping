@@ -1,6 +1,6 @@
 import { NaverMapMarkerOverlay, NaverMapView } from '@mj-studio/react-native-naver-map';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import Animated, { FadeIn, SlideInDown, useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -11,6 +11,7 @@ import { useRepoQuery } from '@/hooks/useRepoQuery';
 import { distanceM, formatDistance } from '@/lib/geo';
 import { bundleNearby } from '@/notify/compose';
 import { placeCategoryLabel } from '@/places/category';
+import { noteAllBought, requestReviewOnce } from '@/review/request';
 import { dataChanged } from '@/store/actions';
 import { useLocationStore } from '@/store/location';
 import { useUi } from '@/store/ui';
@@ -33,6 +34,8 @@ export default function Arrival() {
   const [doneBrands, setDoneBrands] = useState<string[]>([]);
   // 들어온 순간 품목이 남아 있던 브랜드만 보여 준다(이미 다 산 브랜드는 빼고, 여기서 다 산 브랜드는 남김)
   const [shownIds, setShownIds] = useState<Set<number> | null>(null);
+  // "모두 샀어요"로 기준을 넘으면, 화면을 닫은 뒤 스토어 리뷰 창을 한 번 요청한다(src/review/policy.ts)
+  const askReview = useRef(false);
 
   const read = useCallback(
     (repo: Repo) => {
@@ -61,7 +64,15 @@ export default function Arrival() {
     data != null && doneBrands.length > 0 && data.brands.length > 0 && data.brands.every((b) => b.allDoneAt != null);
   useEffect(() => {
     if (!allDone) return;
-    const t = setTimeout(() => (router.canGoBack() ? router.back() : router.replace('/')), DONE_HOLD_MS);
+    const t = setTimeout(() => {
+      if (router.canGoBack()) router.back();
+      else router.replace('/');
+      // 버튼을 누른 즉시가 아니라, "다 샀어요" 안내를 보여 주고 목록으로 돌아간 다음에 묻는다
+      if (askReview.current) {
+        askReview.current = false;
+        void requestReviewOnce(getRepo(), Date.now());
+      }
+    }, DONE_HOLD_MS);
     return () => clearTimeout(t);
   }, [allDone]);
 
@@ -94,6 +105,7 @@ export default function Arrival() {
       }
     }
     if (names.length) {
+      askReview.current = noteAllBought(repo, now);
       haptic.success();
       setDoneBrands((xs) => [...new Set([...xs, ...names])]);
     }
@@ -170,7 +182,11 @@ export default function Arrival() {
                     const wasDone = b.allDoneAt != null;
                     const r = getRepo().setItemChecked(item.id, next, Date.now());
                     if (r?.brandDone) onBrandDone(b.name);
-                    if (!r?.brandDone) setDoneBrands((xs) => xs.filter((n) => n !== b.name));
+                    if (!r?.brandDone) {
+                      setDoneBrands((xs) => xs.filter((n) => n !== b.name));
+                      // "모두 샀어요"를 되돌렸으면 리뷰도 묻지 않는다(다시 하나씩 체크해 끝내도 마찬가지)
+                      askReview.current = false;
+                    }
                     dataChanged({ sync: r != null && (r.brandDone || wasDone) });
                   }}
                 />

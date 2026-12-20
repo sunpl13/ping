@@ -1,5 +1,6 @@
 import { normalizeBrand } from '@/lib/brand';
 import { parseSettings, serializeSetting, type Settings } from '@/lib/settings';
+import { EMPTY_REVIEW_STATE, parseReviewState, recordDone, type ReviewState } from '@/review/policy';
 
 import type { Db, Param } from './types';
 
@@ -219,6 +220,19 @@ export function createRepo(db: Db) {
       afterSave();
     });
     return { brandId, merged };
+  }
+
+  function readReviewState(): ReviewState {
+    return parseReviewState(
+      db.first<{ value: string }>("SELECT value FROM settings WHERE key = 'reviewPrompt'")?.value,
+    );
+  }
+  function putReviewState(v: ReviewState) {
+    db.run(
+      'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+      'reviewPrompt',
+      JSON.stringify(v),
+    );
   }
 
   return {
@@ -557,6 +571,24 @@ export function createRepo(db: Db) {
         // 깨진 값은 무시
       }
       return { placeIds: [], at: 0 };
+    },
+
+    // ── 앱 안 리뷰 요청(src/review/policy.ts) ──
+    // 설정 표에 둬서 "내 데이터 모두 지우기" 뒤에도 남는다(지운 뒤 처음 쓰는 사람처럼 다시 묻지 않도록).
+    getReviewState(): ReviewState {
+      return readReviewState();
+    },
+    /** "모두 샀어요" 한 번을 기록하고 바뀐 상태를 돌려준다 */
+    recordReviewDone(now: number): ReviewState {
+      let next = EMPTY_REVIEW_STATE;
+      db.tx(() => {
+        next = recordDone(readReviewState(), now);
+        putReviewState(next);
+      });
+      return next;
+    },
+    markReviewAsked(now: number) {
+      db.tx(() => putReviewState({ ...readReviewState(), askedAt: now }));
     },
 
     // ── 브랜드 요청 ──
