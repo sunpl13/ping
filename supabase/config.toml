@@ -9,3 +9,6 @@ verify_jwt = true
 
 [functions.place-search]
 verify_jwt = true
+
+[functions.metrics]
+verify_jwt = true

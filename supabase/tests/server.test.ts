@@ -6,6 +6,8 @@ import { describe, it } from 'node:test';
 
 import { normalizeBrand as appNormalize } from '../../app/src/lib/brand.ts';
 import { parseBrandRequest } from '../functions/_shared/brandRequest.ts';
+import { METRIC_EVENTS, ONCE_EVENTS, parseMetrics } from '../functions/_shared/metrics.ts';
+import { METRIC_EVENTS as APP_METRIC_EVENTS, ONCE_EVENTS as APP_ONCE_EVENTS } from '../../app/src/metrics/events.ts';
 import { CELL_RE, decodeBounds, decodeCenter, encode } from '../functions/_shared/geohash.ts';
 import { isBrandMatch, toPlaceRow, type KakaoDocument, type PlaceRow } from '../functions/_shared/kakao.ts';
 import { BadRequest, CELL_TTL_MS, handleNearby, type NearbyPlace, type PlaceStore } from '../functions/_shared/nearby.ts';
@@ -275,4 +277,44 @@ describe('handlePlaceSearch', () => {
       await assert.rejects(handlePlaceSearch(bad, { fetch: fake([]).fetch, kakaoKey: 'k' }), BadRequest);
     });
   }
+});
+
+describe('parseMetrics', () => {
+  const today = Date.UTC(2026, 11, 20);
+  const ok = { platform: 'ios', appVersion: '1.0.1', counts: [{ day: '2026-12-20', event: 'alert', count: 3 }] };
+
+  it('정상 요청은 줄마다 플랫폼·버전을 붙여 돌려준다', () => {
+    assert.deepEqual(parseMetrics(ok, today), [
+      { day: '2026-12-20', event: 'alert', platform: 'ios', appVersion: '1.0.1', count: 3 },
+    ]);
+  });
+
+  it('앱과 서버의 단계 목록이 같다', () => {
+    assert.deepEqual([...APP_METRIC_EVENTS], [...METRIC_EVENTS]);
+    assert.deepEqual([...APP_ONCE_EVENTS], [...ONCE_EVENTS]);
+  });
+
+  const row = (r: Record<string, unknown>) => ({ ...ok, counts: [{ ...ok.counts[0], ...r }] });
+  for (const [why, bad] of [
+    ['본문 없음', null],
+    ['모르는 플랫폼', { ...ok, platform: 'web' }],
+    ['버전 형식', { ...ok, appVersion: '1.0' }],
+    ['빈 목록', { ...ok, counts: [] }],
+    ['줄이 너무 많음', { ...ok, counts: Array.from({ length: 61 }, () => ok.counts[0]) }],
+    ['모르는 단계', row({ event: 'brand_name:다이소' })],
+    ['기기당 한 번인 단계가 2', row({ event: 'first_open', count: 2 })],
+    ['횟수 0', row({ count: 0 })],
+    ['횟수 상한 초과', row({ count: 101 })],
+    ['소수 횟수', row({ count: 1.5 })],
+    ['31일 전', row({ day: '2026-11-19' })],
+    ['모레', row({ day: '2026-12-22' })],
+    ['날짜 형식', row({ day: '20261220' })],
+  ] as const) {
+    it(`거부: ${why}`, () => assert.equal(parseMetrics(bad, today), null));
+  }
+
+  it('어제·내일(시간대 차이)은 받는다', () => {
+    assert.ok(parseMetrics(row({ day: '2026-12-19' }), today));
+    assert.ok(parseMetrics(row({ day: '2026-12-21' }), today));
+  });
 });

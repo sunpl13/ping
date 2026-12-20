@@ -6,10 +6,12 @@ import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { initAds } from '@/ads/init';
 import { getRepo } from '@/db';
+import { flushMetrics, track } from '@/metrics';
 import { arrivalPlaceIdFrom, configureNotifications } from '@/notify';
 import { handleBoughtResponse } from '@/notify/boughtTask';
 import { colors } from '@/theme';
@@ -51,8 +53,16 @@ export default function RootLayout() {
   useArrivalFromNotification(ready);
 
   useEffect(() => {
-    getRepo().purgeOldAlerts(Date.now());
+    const repo = getRepo();
+    repo.purgeOldAlerts(Date.now());
     initAds();
+    // 앱 사용 단계 익명 집계: 처음 연 기기를 세고, 쌓인 기록을 앱이 켜질 때마다 보낸다
+    track(repo, 'first_open');
+    void flushMetrics(repo);
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') void flushMetrics(getRepo());
+    });
+    return () => sub.remove();
   }, []);
 
   if (!ready) return null;

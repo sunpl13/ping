@@ -13,6 +13,7 @@ import { normalizeBrand } from '@/lib/brand';
 import { formatDistance, type LatLng } from '@/lib/geo';
 import { iGa } from '@/lib/josa';
 import { deletePhoto, pickPhoto } from '@/lib/photos';
+import { track } from '@/metrics';
 import type { SearchResult } from '@/places/api';
 import { dataChanged } from '@/store/actions';
 import { useUi } from '@/store/ui';
@@ -115,6 +116,7 @@ export default function Register() {
     const placeMode = mode === 'place' && picked;
     if (placeMode) getRepo().addPlaceWithItems(picked, items, Date.now());
     else getRepo().addBrandWithItems(name, items, Date.now());
+    track(getRepo(), 'first_brand');
     // 특정 지점으로 등록한 브랜드는 키가 브랜드명이 아니라 place:<카카오ID>다(repo.ts placeNorm)
     const norm = placeMode ? placeNorm(picked.kakaoId) : normalizeBrand(name);
     // 빈 줄에 붙인 사진은 지운다

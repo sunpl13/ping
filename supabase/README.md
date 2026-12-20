@@ -7,6 +7,7 @@
 | `nearby-places` | `{ cell: "<geohash 6자리>", brands: ["다이소"] }` | `{ cell, places: [...], failed: [...] }` |
 | `place-search` | `{ query: "철물점", cell?: "<geohash 6자리>" }` | `{ places: [...] }` (저장 안 함) |
 | `brand-request` | `{ name: "노브랜드" }` | 204 |
+| `metrics` | `{ platform: "ios", appVersion: "1.0.1", counts: [{ day: "2026-12-20", event: "alert", count: 2 }] }` | 204. 날짜·단계별 합계만 저장([측정 계획](../docs/marketing/tracking-plan.md)) |
 
 - 앱은 정확한 좌표를 보내지 않고 셀 ID만 보낸다. 함수는 요청 본문을 로그에 남기지 않는다.
 - 셀 중심에서 반경 2km를 카카오에 묻고, 같은 셀·브랜드는 30일 동안 다시 묻지 않는다.
@@ -24,6 +25,7 @@ supabase secrets set KAKAO_REST_KEY=<카카오 REST 키>   # 레포에 적지 �
 supabase functions deploy nearby-places
 supabase functions deploy brand-request
 supabase functions deploy place-search
+supabase functions deploy metrics
 ```
 
 `verify_jwt = true`라서 앱은 `Authorization: Bearer <anon 키>`를 붙여 부른다. 새 publishable 키(JWT 아님)를 쓰면 `verify_jwt`를 끄고 함수 안에서 `apikey`를 검사해야 한다 [미확인].

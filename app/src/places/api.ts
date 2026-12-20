@@ -24,7 +24,8 @@ const TIMEOUT_MS = 10000;
 
 export class PlacesUnavailable extends Error {}
 
-async function call(path: string, body: unknown, fetchFn: typeof fetch = fetch): Promise<Response> {
+/** Ping 서버(Supabase Edge Function)를 부른다. 설정이 없거나 실패하면 PlacesUnavailable */
+export async function call(path: string, body: unknown, fetchFn: typeof fetch = fetch): Promise<Response> {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) throw new PlacesUnavailable('not_configured');
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
