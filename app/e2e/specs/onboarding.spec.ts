@@ -65,7 +65,7 @@ test.describe('온보딩', () => {
     await app.button('다음').click();
     await expect(page.getByLabel('4단계 중 2단계')).toBeVisible();
     await expect(app.text('매장 근처 알림에 위치가 필요해요')).toBeVisible();
-    await app.button('허용하기').click();
+    await app.button('계속').click();
     await expect(page.getByLabel('4단계 중 3단계')).toBeVisible();
     await expect(app.text(/이 시간에만/)).toBeVisible();
     expect(await page.evaluate(() => window.__ping.perms)).toEqual({
@@ -81,7 +81,7 @@ test.describe('온보딩', () => {
   }) => {
     await app.open({ onboarded: false, location: 'none', answers: { foreground: 'granted', background: 'denied' } });
     await page.goto('/onboarding/2');
-    await app.button('허용하기').click();
+    await app.button('계속').click();
     await expect(app.text(/항상 허용이 필요해요/)).toBeVisible();
     await expect(app.button('설정 열기')).toBeVisible();
     await expect(page.getByLabel('4단계 중 2단계')).toBeVisible();
@@ -92,19 +92,15 @@ test.describe('온보딩', () => {
   test('위치를 거부해도 다음 단계로 넘어간다', async ({ app, page }) => {
     await app.open({ onboarded: false, location: 'none', answers: { foreground: 'denied' } });
     await page.goto('/onboarding/2');
-    await app.button('허용하기').click();
+    await app.button('계속').click();
     await expect(page.getByLabel('4단계 중 3단계')).toBeVisible();
   });
 
-  test('나중에 할게요를 누르면 권한을 묻지 않고 다음 단계로 넘어간다', async ({ app, page }) => {
+  test('위치 안내에는 건너뛰기 버튼 없이 계속만 있다', async ({ app, page }) => {
     await app.open({ onboarded: false, location: 'none' });
     await page.goto('/onboarding/2');
-    await app.button('나중에 할게요').click();
-    await expect(page.getByLabel('4단계 중 3단계')).toBeVisible();
-    // 가짜 OS 권한은 묻지 않은 그대로다
-    const perms = await page.evaluate(() => window.__ping.perms);
-    expect(perms.foreground).toBe('undetermined');
-    expect(perms.notifications).toBe('undetermined');
+    await expect(app.button('계속')).toBeVisible();
+    await expect(page.getByRole('button', { name: '나중에 할게요' })).toHaveCount(0);
   });
 
   test('알림 시간대를 고르지 않으면 기본값(오전 8시~오후 10시)으로 저장된다', async ({ app, page }) => {
@@ -155,7 +151,7 @@ test.describe('온보딩', () => {
     await app.open({ onboarded: false, location: 'none' });
     await app.checkbox('전체 동의').click();
     await app.button('다음').click();
-    await app.button('허용하기').click();
+    await app.button('계속').click();
     await app.button('다음').click();
     await app.button('시작하기').click();
     await expect(app.tab('지도')).toBeVisible();

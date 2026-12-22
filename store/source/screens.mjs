@@ -112,7 +112,7 @@ function permissions() {
         <div class="info">${icon('locate')}<div><b>위치</b><small class="muted">정확한 위치는 서버로 보내지 않아요.</small></div></div>
         <div class="info">${icon('bell')}<div><b>알림</b><small class="muted">매장 근처에서만, 정한 시간에만 보내요.</small></div></div>
       </div>
-      <div>${button('허용하기')}${button('나중에 할게요', true)}</div>
+      <div>${button('계속')}</div>
     </div>`;
 }
 
