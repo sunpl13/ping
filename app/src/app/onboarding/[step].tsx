@@ -101,6 +101,7 @@ function Terms({ onNext }: { onNext: () => void }) {
 }
 
 // spec.md §5-1-2: 위치 설명 → 시스템 허용 창. 거부해도 다음으로 간다(홈에 안내 띠).
+// App Review 5.1.1(iv): 허용 창 앞 안내에는 중립적인 "계속" 버튼만 두고, 건너뛰기 없이 반드시 허용 창으로 이어 간다.
 // "앱 사용 중"만 받으면 바로 넘기지 않고 "항상 허용" 안내를 한 번 더 보여 준다.
 function Permissions({ onNext }: { onNext: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -135,12 +136,7 @@ function Permissions({ onNext }: { onNext: () => void }) {
   if (askAlways) return <AlwaysAllow onNext={onNext} />;
   return (
     <Body
-      footer={
-        <>
-          <Button label="허용하기" onPress={ask} loading={busy} />
-          <Button label="나중에 할게요" variant="ghost" onPress={onNext} />
-        </>
-      }>
+      footer={<Button label="계속" onPress={ask} loading={busy} />}>
       <Text variant="title">매장 근처 알림에 위치가 필요해요</Text>
       <Text>
         Ping은 앱이 종료되었거나 사용 중이 아닐 때도 위치 데이터를 수집하여 매장 근처 알림 기능을 지원합니다.
