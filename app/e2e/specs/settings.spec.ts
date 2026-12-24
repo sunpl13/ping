@@ -196,9 +196,11 @@ test.describe('설정 탭', () => {
   test.describe('내 데이터 모두 지우기', () => {
     test('확인 창에서 취소하면 아무것도 지우지 않는다', async ({ app }) => {
       await app.open({ path: '/settings', brands: [DAISO] });
+      await expect(app.text('휴대폰에 저장된 브랜드·품목·사진·알림 내역을 지워요.')).toBeVisible();
       await app.button('내 데이터 모두 지우기').click();
       const dialog = app.dialog('내 데이터를 모두 지울까요?');
       await expect(dialog.getByText(/되돌릴 수 없어요/)).toBeVisible();
+      await expect(dialog.getByText(/설정은 그대로 남아요/)).toBeVisible();
       await dialog.getByRole('button', { name: '취소' }).click();
       expect(await app.brands()).toHaveLength(1);
     });
