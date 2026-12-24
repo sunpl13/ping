@@ -88,25 +88,29 @@ export default function SettingsScreen() {
   };
 
   const wipe = () => {
-    Alert.alert('내 데이터를 모두 지울까요?', '등록한 브랜드·품목·사진·알림 내역이 모두 지워지고 되돌릴 수 없어요.', [
-      { text: '취소', style: 'cancel' },
-      {
-        text: '모두 지우기',
-        style: 'destructive',
-        onPress: async () => {
-          getRepo().wipeUserData();
-          try {
-            const dir = new Directory(Paths.document, 'photos');
-            if (dir.exists) dir.delete();
-          } catch {
-            // 사진 폴더가 없으면 무시
-          }
-          await stopAllGeofences();
-          dataChanged({ sync: false });
-          showToast({ text: '내 데이터를 모두 지웠어요', kind: 'info' });
+    Alert.alert(
+      '내 데이터를 모두 지울까요?',
+      '등록한 브랜드·품목·사진·알림 내역과 그만 알린 지점이 모두 지워지고 되돌릴 수 없어요. 알림 반경 같은 설정은 그대로 남아요.',
+      [
+        { text: '취소', style: 'cancel' },
+        {
+          text: '모두 지우기',
+          style: 'destructive',
+          onPress: async () => {
+            getRepo().wipeUserData();
+            try {
+              const dir = new Directory(Paths.document, 'photos');
+              if (dir.exists) dir.delete();
+            } catch {
+              // 사진 폴더가 없으면 무시
+            }
+            await stopAllGeofences();
+            dataChanged({ sync: false });
+            showToast({ text: '내 데이터를 모두 지웠어요', kind: 'info' });
+          },
         },
-      },
-    ]);
+      ],
+    );
   };
 
   return (
@@ -210,7 +214,12 @@ export default function SettingsScreen() {
           />
           <LinkRow label="이 브랜드도 추가해 주세요 (요청 보내기)" onPress={() => router.push('/request')} />
           <LinkRow label="문의하기" onPress={contact} />
-          <LinkRow label="내 데이터 모두 지우기" danger onPress={wipe} />
+          <LinkRow
+            label="내 데이터 모두 지우기"
+            hint="휴대폰에 저장된 브랜드·품목·사진·알림 내역을 지워요."
+            danger
+            onPress={wipe}
+          />
         </View>
 
         {SHOW_TRIAL_TOOLS ? (
@@ -234,22 +243,40 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function LinkRow({ label, onPress, danger }: { label: string; onPress: () => void; danger?: boolean }) {
+function LinkRow({
+  label,
+  hint,
+  onPress,
+  danger,
+}: {
+  label: string;
+  hint?: string;
+  onPress: () => void;
+  danger?: boolean;
+}) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={hint}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
         minHeight: 52,
         paddingHorizontal: 16,
+        paddingVertical: hint ? 12 : 0,
         borderBottomWidth: 1,
         borderColor: colors.line,
       }}>
-      <Text style={{ flex: 1 }} color={danger ? colors.danger : colors.text}>
-        {label}
-      </Text>
+      <View style={{ flex: 1, gap: 4 }}>
+        <Text color={danger ? colors.danger : colors.text}>{label}</Text>
+        {hint ? (
+          <Text variant="caption" color={colors.dim}>
+            {hint}
+          </Text>
+        ) : null}
+      </View>
       {!danger ? <ChevronRightIcon size={18} color={colors.dim} /> : null}
     </Pressable>
   );
