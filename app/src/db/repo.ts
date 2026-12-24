@@ -111,6 +111,7 @@ const toPlace = (r: PlaceRow): CachedPlace => ({
 const placeholders = (n: number) => Array(n).fill('?').join(',');
 
 export function createRepo(db: Db) {
+  let wipes = 0;
   function loadBrands(where = '', ...params: Param[]): Brand[] {
     const brands = db.all<BrandRow>(`SELECT * FROM brands ${where} ORDER BY created_at DESC, id DESC`, ...params);
     if (!brands.length) return [];
@@ -617,8 +618,11 @@ export function createRepo(db: Db) {
       db.run('INSERT OR IGNORE INTO sent_brand_requests (norm_name, sent_at) VALUES (?, ?)', norm, now);
     },
 
+    /** 지금까지 모두 지운 횟수. 응답을 기다리는 사이 지웠는지 알아내는 데 쓴다. */
+    wipeCount: () => wipes,
     /** 내 데이터 모두 지우기. 설정과 온보딩 완료 여부는 남긴다. */
     wipeUserData() {
+      wipes++;
       db.tx(() => {
         for (const t of [
           'items',
