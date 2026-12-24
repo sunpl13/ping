@@ -117,10 +117,12 @@ if (!TaskManager.isTaskDefined(GEOFENCE_TASK)) {
     if (error || !data) return;
     const enter = data.eventType === LocationGeofencingEventType.Enter;
     const outcome = await regionEvents(async () => {
+      // 권한을 먼저 확인한다. 알림 내용을 만든 뒤 기다리면, 그 사이 "내 데이터 모두 지우기"를 해도 지운 매장이 알림으로 뜬다.
+      const granted = (await notificationPermission().catch(() => 'denied')) === 'granted';
       const o = handleRegionEvent(data.region.identifier, enter, { repo: getRepo(), now: () => new Date() });
       if (o.kind !== 'notify') return o;
       // 알림을 실제로 띄운 경우에만 재알림 간격·내역을 남긴다.
-      if ((await notificationPermission().catch(() => 'denied')) !== 'granted') return o;
+      if (!granted) return o;
       try {
         await presentArrival(o.payload);
         o.commit();
