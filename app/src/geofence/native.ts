@@ -64,6 +64,7 @@ export function syncGeofences(me?: LatLng): Promise<SyncOutcome> {
     const bg = await Location.getBackgroundPermissionsAsync();
     if (!bg.granted) {
       // "항상 허용"이 없으면 지도에 보일 지점만 받고 감시는 하지 않는다.
+      getRepo().setWatched(null);
       const r = await updatePlaceCache(pos, { repo: getRepo(), now: () => new Date(), fetchNearby });
       await stopGeofencing().catch(() => {});
       return { status: 'no_background', source: r.source, failedBrands: r.failedBrands, me: pos };
@@ -106,7 +107,11 @@ export function nearbyOnRegisterQueued(me: LatLng, brandNorm: string) {
 
 /** 진행 중인 동기화가 끝난 뒤에 멈춘다(데이터 지우기 직후 다시 등록되는 것을 막음). */
 export function stopAllGeofences(): Promise<void> {
-  const run = () => stopGeofencing().catch(() => {});
+  const run = async () => {
+    await stopGeofencing().catch(() => {});
+    // 앞서 기다리던 등록이 지운 매장을 다시 적었을 수 있다
+    getRepo().setWatched(null);
+  };
   const next = chain.then(run, run);
   chain = next.catch(() => {});
   return next;
