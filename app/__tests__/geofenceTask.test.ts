@@ -11,6 +11,8 @@ const mockPresent = jest.fn(async () => {});
 let mockTask!: Task;
 jest.mock('@/db', () => ({ getRepo: () => mockRepo }));
 jest.mock('@/places/api', () => ({}));
+jest.mock('@/lib/flags', () => ({ SHOW_TRIAL_TOOLS: false }));
+jest.mock('expo-file-system', () => ({}));
 jest.mock('@/notify', () => ({
   notificationPermission: () => mockPermission(),
   presentArrival: () => mockPresent(),
