@@ -1,3 +1,4 @@
+import type { Watched } from '@/geofence/arrival';
 import { normalizeBrand } from '@/lib/brand';
 import { parseSettings, serializeSetting, type Settings } from '@/lib/settings';
 import { dayKey, type MetricEvent, ONCE_EVENTS } from '@/metrics/events';
@@ -234,6 +235,9 @@ export function createRepo(db: Db) {
       event,
     );
   }
+
+  // 감시 목록을 고쳐 쓰지 못했으면 표에 남은 예전 목록을 쓰지 않는다
+  let watchedStale = false;
 
   function readReviewState(): ReviewState {
     return parseReviewState(
@@ -604,6 +608,43 @@ export function createRepo(db: Db) {
       return { placeIds: [], at: 0 };
     },
 
+    /** 이 지점에 들어가서 실제로 띄운 알림들. 묶음으로 함께 알린 지점과 앱 안 토스트는 들어가지 않는다 */
+    alertsSince(placeId: string, since: number): number[] {
+      return db
+        .all<{ at: number }>(
+          'SELECT fired_at AS at FROM alert_log WHERE place_id = ? AND fired_at >= ?',
+          placeId,
+          since,
+        )
+        .map((r) => r.at);
+    },
+    /** 알림 성공률 집계용(geofence/arrival.ts). 등록이 안 된 상태면 null. 실패해도 지역 등록을 막지 않는다 */
+    setWatched(w: Watched | null) {
+      watchedStale = true;
+      try {
+        if (!w) db.run("DELETE FROM settings WHERE key = 'watched'");
+        else
+          db.run(
+            "INSERT INTO settings (key, value) VALUES ('watched', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            JSON.stringify(w),
+          );
+        watchedStale = false;
+      } catch {
+        // 측정은 부가 기능이다
+      }
+    },
+    getWatched(): Watched | null {
+      if (watchedStale) return null;
+      const r = db.first<{ value: string }>("SELECT value FROM settings WHERE key = 'watched'");
+      return r ? (JSON.parse(r.value) as Watched) : null;
+    },
+    /** 읽고 지운다. 지우지 못하면 던진다(같은 목록으로 두 번 세지 않도록) */
+    takeWatched(): Watched | null {
+      const w = this.getWatched();
+      if (w) db.run("DELETE FROM settings WHERE key = 'watched'");
+      return w;
+    },
+
     // ── 앱 안 리뷰 요청(src/review/policy.ts) ──
     // 설정 표에 둬서 "내 데이터 모두 지우기" 뒤에도 남는다(지운 뒤 처음 쓰는 사람처럼 다시 묻지 않도록).
     getReviewState(): ReviewState {
@@ -680,6 +721,7 @@ export function createRepo(db: Db) {
         ]) {
           db.run(`DELETE FROM ${t}`);
         }
+        db.run("DELETE FROM settings WHERE key = 'watched'");
       });
     },
   };

@@ -4,7 +4,7 @@
 /** 기기당 처음 한 번만 보내는 단계(퍼널). 순서가 퍼널 순서다 */
 export const ONCE_EVENTS = ['first_open', 'location_always', 'first_brand', 'first_alert', 'first_visit'] as const;
 /** 일어날 때마다 세는 사건 */
-export const REPEAT_EVENTS = ['alert', 'visit'] as const;
+export const REPEAT_EVENTS = ['alert', 'visit', 'near_alerted', 'near_missed'] as const;
 export const METRIC_EVENTS: readonly string[] = [...ONCE_EVENTS, ...REPEAT_EVENTS];
 
 export type OnceEvent = (typeof ONCE_EVENTS)[number];

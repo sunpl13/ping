@@ -7,7 +7,7 @@ import type { NearbyResult } from '@/places/api';
 import { distanceM } from '@/lib/geo';
 
 import { type GateInput, shouldNotify } from './gate';
-import { nearestInside, placeIdFromRegion, REFRESH_ID, type Region, selectRegions } from './select';
+import { nearestInside, placeIdFromRegion, REFRESH_ID, type Region, selectRegions, watchedPlaceIds } from './select';
 
 // 등록 직후 OS가 "이미 안에 있음"으로 보내는 진입 이벤트를 무시하는 시간
 export const INITIAL_ENTER_GRACE_MS = 3 * 60 * 1000;
@@ -84,6 +84,8 @@ export async function updatePlaceCache(
 /** 내 위치 기준으로 지점을 다시 받고(실패하면 캐시) 지오펜스를 다시 등록한다. */
 export async function refreshRegions(me: LatLng, deps: RefreshDeps): Promise<RefreshOutcome> {
   const { repo } = deps;
+  // 등록이 끝나기 전이나 실패한 동안에는 알림 성공률을 세지 않는다(arrival.ts)
+  repo.setWatched(null);
   if (!repo.activeBrands().length) {
     await deps.stopGeofencing();
     return { status: 'no_brands' };
@@ -103,6 +105,7 @@ export async function refreshRegions(me: LatLng, deps: RefreshDeps): Promise<Ref
       .filter((id): id is string => id != null);
     repo.setSuppressedEnters(inside, deps.now().getTime());
     await deps.startGeofencing(regions);
+    repo.setWatched({ placeIds: watchedPlaceIds(me, regions), radiusM: settings.radiusM, at: deps.now().getTime() });
   } else {
     await deps.stopGeofencing();
   }
@@ -183,7 +186,7 @@ export function handleRegionEvent(regionId: string | undefined, enter: boolean, 
   };
 }
 
-function gateInput(repo: Repo, now: Date): GateInput {
+export function gateInput(repo: Repo, now: Date): GateInput {
   return {
     now,
     settings: repo.getSettings(),

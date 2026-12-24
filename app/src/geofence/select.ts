@@ -73,7 +73,22 @@ export function nearestInside<P extends SelectablePlace>(
     if (opts.mutedPlaceIds.has(p.id)) continue;
     const d = distanceM(me, { latitude: p.lat, longitude: p.lng });
     if (d > opts.radiusM) continue;
-    if (!best || d < best.distanceM || (d === best.distanceM && p.id < best.place.id)) best = { place: p, distanceM: d };
+    if (!best || d < best.distanceM || (d === best.distanceM && p.id < best.place.id))
+      best = { place: p, distanceM: d };
   }
   return best;
+}
+
+// ponytail: 200m는 추정값. 시험판 실측과 비교한 뒤 조정한다.
+export const WATCH_MARGIN_M = 200;
+
+/**
+ * 방금 등록한 지역 가운데 충분히 멀리 있던 매장. 알림 성공률(arrival.ts)은 이 매장만 센다.
+ * 집이 매장 근처거나 방금 등록한 경우, 경계에서 위치가 흔들린 경우를 뺀다.
+ */
+export function watchedPlaceIds(me: LatLng, regions: Region[]): string[] {
+  return regions.flatMap((r) => {
+    const id = placeIdFromRegion(r.identifier);
+    return id && distanceM(me, r) > r.radius + WATCH_MARGIN_M ? [id] : [];
+  });
 }
