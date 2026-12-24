@@ -9,6 +9,7 @@ import { getRepo } from '@/db';
 import type { Repo } from '@/db/repo';
 import { RadiusPicker, radiusHint } from '@/features/settings/RadiusPicker';
 import { stopAllGeofences } from '@/geofence/native';
+import { clearTrialLog } from '@/geofence/trialLog';
 import { useRepoQuery } from '@/hooks/useRepoQuery';
 import { useTabBarInset } from '@/hooks/useTabBarInset';
 import { SHOW_TRIAL_TOOLS } from '@/lib/flags';
@@ -105,6 +106,13 @@ export default function SettingsScreen() {
               // 사진 폴더가 없으면 무시
             }
             await stopAllGeofences();
+            try {
+              clearTrialLog(); // 진행 중이던 동기화가 남긴 매장 이름까지 지운다
+            } catch {
+              dataChanged({ sync: false });
+              showToast({ text: '시험판 실측 기록을 지우지 못했어요. 다시 시도해 주세요', kind: 'info' });
+              return;
+            }
             dataChanged({ sync: false });
             showToast({ text: '내 데이터를 모두 지웠어요', kind: 'info' });
           },
