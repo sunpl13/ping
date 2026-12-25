@@ -5,7 +5,7 @@ const dirs = new Set<string>();
 const join = (...parts: (string | { uri: string })[]) =>
   parts.map((p) => (typeof p === 'string' ? p : p.uri).replace(/\/$/, '')).join('/');
 
-export const Paths = { document: { uri: 'file:///e2e/document' } };
+export const Paths = { document: { uri: 'file:///e2e/document' }, cache: { uri: 'file:///e2e/cache' } };
 
 export class Directory {
   uri: string;
@@ -36,6 +36,12 @@ export class File {
     // 화면에 그릴 수 있게 복사본 주소로 원본(data URI)을 그대로 쓴다
     dest.uri = this.uri;
     files.set(dest.uri, this.uri);
+  }
+  writeSync(text: string, opts?: { append?: boolean }) {
+    files.set(this.uri, (opts?.append ? (files.get(this.uri) ?? '') : '') + text);
+  }
+  textSync() {
+    return files.get(this.uri) ?? '';
   }
   delete() {
     files.delete(this.uri);

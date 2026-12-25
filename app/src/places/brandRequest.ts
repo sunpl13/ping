@@ -9,9 +9,11 @@ export async function requestBrand(name: string): Promise<'sent' | 'already' | '
   const norm = normalizeBrand(name);
   if (!norm) return 'failed';
   if (repo.wasBrandRequested(norm)) return 'already';
+  const wipes = repo.wipeCount();
   try {
     await sendBrandRequest(name.trim());
-    repo.markBrandRequested(norm, Date.now());
+    // 응답을 기다리는 사이 "내 데이터 모두 지우기"를 했으면 가게 이름을 되살리지 않는다.
+    if (wipes === repo.wipeCount()) repo.markBrandRequested(norm, Date.now());
     return 'sent';
   } catch {
     return 'failed';

@@ -284,3 +284,33 @@ describe('nearbyOnRegister', () => {
     expect(nearbyOnRegister(me, '다이소', later(t.deps))).toBeNull();
   });
 });
+
+describe('처리하는 도중에 "내 데이터 모두 지우기"', () => {
+  it('늦게 온 매장 목록을 다시 저장하지 않는다', async () => {
+    const t = setup();
+    const places = () => t.repo.placesForBrands(['다이소', '올리브영']);
+    const out = await refreshRegions(me, {
+      ...t.deps,
+      fetchNearby: async (m, names) => {
+        const r = await t.deps.fetchNearby(m, names);
+        t.repo.wipeUserData();
+        return r;
+      },
+    });
+    expect(places()).toEqual([]);
+    expect(out).toMatchObject({ regions: 0 });
+  });
+
+  it('띄우던 알림을 알림 내역과 재알림 간격에 남기지 않는다', async () => {
+    const t = setup();
+    await refreshRegions(me, t.deps);
+    t.repo.setSuppressedEnters([], 0);
+    const o = handleRegionEvent('place:d1', true, t.deps);
+    if (o.kind !== 'notify') throw new Error(JSON.stringify(o));
+    t.repo.wipeUserData();
+    o.commit();
+    expect(t.repo.listAlerts(noon.getTime())).toEqual([]);
+    expect(t.repo.lastPlaceAlerts().size).toBe(0);
+    expect(t.repo.lastAlerts().size).toBe(0);
+  });
+});

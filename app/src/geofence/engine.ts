@@ -56,8 +56,10 @@ export async function updatePlaceCache(
       me,
       asked.map((b) => b.name),
     );
+    // 기다리는 사이 지운 브랜드("내 데이터 모두 지우기" 포함)의 매장을 다시 저장하지 않는다.
+    const left = new Set(repo.activeBrands().map((b) => b.normName));
     // 서버가 실패한 브랜드는 기존 캐시를 지우지 않는다.
-    const okNorms = askedNorms.filter((n) => !res.failed.includes(n));
+    const okNorms = askedNorms.filter((n) => left.has(n) && !res.failed.includes(n));
     repo.replacePlaces(
       okNorms,
       res.places
@@ -160,7 +162,11 @@ export function handleRegionEvent(regionId: string | undefined, enter: boolean, 
     .filter((x): x is BundleBrand => x != null);
 
   const { title, body, headline, summary } = composeNotification(bundle, settings.radiusM);
-  const commit = () =>
+  // "샀어요"는 브랜드 id로 찾는다. 알림 뒤에 지우고 같은 이름으로 다시 만든 브랜드를 건드리지 않기 위해서다.
+  const brandIds = bundle.map((x) => byNorm.get(x.brandNorm)?.id).filter((id): id is number => id != null);
+  const commit = () => {
+    // 알림을 띄우는 사이 브랜드를 모두 지웠으면("내 데이터 모두 지우기" 포함) 매장 이름을 내역에 되살리지 않는다.
+    if (!brandIds.some((id) => repo.getBrand(id))) return;
     repo.recordAlert(
       {
         placeId: entered.id,
@@ -174,8 +180,7 @@ export function handleRegionEvent(regionId: string | undefined, enter: boolean, 
       },
       now.getTime(),
     );
-  // "샀어요"는 브랜드 id로 찾는다. 알림 뒤에 지우고 같은 이름으로 다시 만든 브랜드를 건드리지 않기 위해서다.
-  const brandIds = bundle.map((x) => byNorm.get(x.brandNorm)?.id).filter((id): id is number => id != null);
+  };
   return {
     kind: 'notify',
     payload: { title, body, data: { placeId: entered.id, kind: 'arrival', brandIds }, bundle },
