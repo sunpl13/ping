@@ -5,7 +5,7 @@ import { Platform, View } from 'react-native';
 
 import { getRepo } from '@/db';
 import { useLocationTracking } from '@/hooks/useLocationTracking';
-import { QUICK_ADD_HREF, takeDeferredQuickAdd } from '@/quickAction';
+import { QUICK_ADD_HREF, takeDeferredQuickAdd } from '@/quickAction/route';
 
 import { BellIcon, GearIcon, ListIcon, MapIcon } from '@/ui/icons';
 import { colors, fonts, noFontPadding } from '@/theme';

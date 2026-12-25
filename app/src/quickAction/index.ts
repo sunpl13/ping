@@ -7,7 +7,8 @@ import { getRepo } from '@/db';
 
 import { handleQuickAction } from './route';
 
-export { deferQuickAdd, QUICK_ADD_HREF, registerSource, takeDeferredQuickAdd } from './route';
+// 이 파일은 루트 레이아웃용 훅만 둔다. 순수 로직(route.ts)을 다시 내보내지 않는다:
+// 등록 화면·탭 레이아웃이 route.ts를 바로 가져오게 해서 네이티브 모듈 조회·AppState 구독 코드를 끌고 오지 않게 한다.
 
 // modules/quick-action(iOS 전용). Android·웹·테스트에서는 null이다.
 type NativeQuickAction = {

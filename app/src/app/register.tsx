@@ -15,7 +15,7 @@ import { formatDistance, type LatLng } from '@/lib/geo';
 import { iGa } from '@/lib/josa';
 import { deletePhoto, pickPhoto } from '@/lib/photos';
 import type { SearchResult } from '@/places/api';
-import { deferQuickAdd, registerSource } from '@/quickAction';
+import { deferQuickAdd, registerSource } from '@/quickAction/route';
 import { dataChanged } from '@/store/actions';
 import { useUi } from '@/store/ui';
 import { colors, radius } from '@/theme';
