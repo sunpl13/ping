@@ -1,9 +1,11 @@
-import { Redirect, Tabs } from 'expo-router';
+import { Redirect, router, Tabs } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
+import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
 
 import { getRepo } from '@/db';
 import { useLocationTracking } from '@/hooks/useLocationTracking';
+import { QUICK_ADD_HREF, takeDeferredQuickAdd } from '@/quickAction';
 
 import { BellIcon, GearIcon, ListIcon, MapIcon } from '@/ui/icons';
 import { colors, fonts, noFontPadding } from '@/theme';
@@ -19,6 +21,10 @@ export default function TabsLayout() {
 
 function TabsWithTracking() {
   useLocationTracking();
+  // 온보딩 전에 빠른 실행 "살 것 추가"를 눌렀으면, 온보딩을 마치고 여기 처음 왔을 때 등록 화면을 연다
+  useEffect(() => {
+    if (takeDeferredQuickAdd()) router.push(QUICK_ADD_HREF);
+  }, []);
   return Platform.OS === 'ios' ? <IosTabs /> : <JsTabs />;
 }
 

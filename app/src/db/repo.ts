@@ -6,6 +6,7 @@ import type { Db, Param } from './types';
 
 export const RECENT_BRANDS_MAX = 15;
 export const ALERT_KEEP_MS = 30 * 24 * 60 * 60 * 1000; // 알림 내역 최근 30일(spec.md §5-13)
+export const EVENT_KEEP_MS = 90 * 24 * 60 * 60 * 1000; // 분석 이벤트 최근 90일(판단 시점: 출시 뒤 4주)
 
 export interface Item {
   id: number;
@@ -617,6 +618,21 @@ export function createRepo(db: Db) {
       db.run('INSERT OR IGNORE INTO sent_brand_requests (norm_name, sent_at) VALUES (?, ?)', norm, now);
     },
 
+    // ── 분석 이벤트(src/analytics) ──
+    /** 이벤트 하나를 남긴다. 이름·출처·시각만 받는다. */
+    logEvent(name: string, source: string | null, at: number) {
+      db.run('INSERT INTO analytics_events (name, source, at) VALUES (?, ?, ?)', name, source, at);
+    },
+    /** 이름·출처별 개수(시험판 디버그 화면용) */
+    eventCounts(): { name: string; source: string | null; count: number }[] {
+      return db.all<{ name: string; source: string | null; count: number }>(
+        'SELECT name, source, COUNT(*) AS count FROM analytics_events GROUP BY name, source ORDER BY name, source',
+      );
+    },
+    purgeOldEvents(now: number) {
+      db.run('DELETE FROM analytics_events WHERE at < ?', now - EVENT_KEEP_MS);
+    },
+
     /** 내 데이터 모두 지우기. 설정과 온보딩 완료 여부는 남긴다. */
     wipeUserData() {
       db.tx(() => {
@@ -630,6 +646,7 @@ export function createRepo(db: Db) {
           'last_alert',
           'last_place_alert',
           'sent_brand_requests',
+          'analytics_events',
         ]) {
           db.run(`DELETE FROM ${t}`);
         }

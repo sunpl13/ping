@@ -90,6 +90,15 @@ const MIGRATIONS: (string | ((db: Db) => void))[] = [
     fired_at INTEGER NOT NULL
   );
   `,
+  // 5: 최소 분석 이벤트(docs/home-widget/judgment.md MVP). 이름·출처·시각만 담는다. 품목·위치·기기 식별자는 넣지 않는다.
+  `
+  CREATE TABLE IF NOT EXISTS analytics_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    source TEXT,
+    at INTEGER NOT NULL
+  );
+  `,
 ];
 
 export function migrate(db: Db): void {

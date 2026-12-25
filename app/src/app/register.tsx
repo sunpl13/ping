@@ -1,8 +1,9 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActionSheetIOS, Alert, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { track } from '@/analytics';
 import { getRepo } from '@/db';
 import { BrandPicker } from '@/features/register/BrandPicker';
 import { ItemRows, type Row } from '@/features/register/ItemRows';
@@ -14,6 +15,7 @@ import { formatDistance, type LatLng } from '@/lib/geo';
 import { iGa } from '@/lib/josa';
 import { deletePhoto, pickPhoto } from '@/lib/photos';
 import type { SearchResult } from '@/places/api';
+import { deferQuickAdd, registerSource } from '@/quickAction';
 import { dataChanged } from '@/store/actions';
 import { useUi } from '@/store/ui';
 import { colors, radius } from '@/theme';
@@ -43,7 +45,25 @@ async function announceNearby(brandName: string, brandNorm: string, me: LatLng) 
 let rowSeq = 0;
 const newRow = (): Row => ({ key: ++rowSeq, text: '', photoUri: null });
 
-export default function Register() {
+/**
+ * 빠른 실행(Android 딥링크)은 온보딩 확인 없이 여기로 바로 들어올 수 있다. 온보딩 전이면 온보딩으로 보내고,
+ * 마친 뒤 등록 화면을 다시 연다(src/quickAction/route.ts).
+ */
+export default function RegisterRoute() {
+  const { source: sourceParam } = useLocalSearchParams<{ source?: string }>();
+  const source = registerSource(sourceParam);
+  const [onboarded] = useState(() => getRepo().getSettings().onboarded);
+  useEffect(() => {
+    if (onboarded) return;
+    if (source === 'quick_action') deferQuickAdd();
+    if (router.canGoBack()) router.back();
+    else router.replace('/onboarding/1');
+  }, [onboarded, source]);
+  if (!onboarded) return null;
+  return <Register source={source} />;
+}
+
+function Register({ source }: { source: 'quick_action' | 'app' }) {
   const showToast = useUi((s) => s.showToast);
   const [recent] = useState(() => getRepo().recentBrands());
   // 모드를 바꿔도 각 모드에서 입력한 값은 지우지 않는다
@@ -120,13 +140,16 @@ export default function Register() {
     // 빈 줄에 붙인 사진은 지운다
     rows.filter((r) => !r.text.trim()).forEach((r) => deletePhoto(r.photoUri));
     savedRef.current = true;
+    track({ name: 'register_completed', source });
     dataChanged().then((out) => {
       // 토스트는 덤이다. 판정 중 저장소 오류가 나도 등록은 끝났으니 토스트만 건너뛴다.
       if (out && out.status !== 'no_location' && out.status !== 'no_brands')
         announceNearby(name, norm, out.me).catch(() => {});
     });
     showToast({ text: `'${name}' 등록 완료!`, actionLabel: '보러가기 ›', href: '/', kind: 'success' });
-    router.back();
+    // 빠른 실행(딥링크)으로 앱을 켜면 아래에 깔린 화면이 없다
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
   };
 
   return (

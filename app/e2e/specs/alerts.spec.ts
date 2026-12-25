@@ -157,7 +157,8 @@ test.describe('매장 근처 알림(지오펜스 진입)', () => {
     await openFar(app);
     await app.enter(DAISO_REGION);
     await page.evaluate(() => window.__ping.tapNotification());
-    await expect(page).toHaveURL(new RegExp(`/arrival/${PLACES.daiso.id}$`));
+    // from=notification: 도착 화면 열림 이벤트의 출처(src/analytics)
+    await expect(page).toHaveURL(new RegExp(`/arrival/${PLACES.daiso.id}\\?from=notification$`));
     await expect(app.checkbox('건전지')).toBeVisible();
   });
 

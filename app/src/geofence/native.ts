@@ -3,6 +3,7 @@ import * as Location from 'expo-location';
 import { LocationGeofencingEventType } from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 
+import { track } from '@/analytics';
 import { getRepo } from '@/db';
 import type { LatLng } from '@/lib/geo';
 import { createSerialQueue } from '@/lib/serial';
@@ -124,6 +125,7 @@ if (!TaskManager.isTaskDefined(GEOFENCE_TASK)) {
       try {
         await presentArrival(o.payload);
         o.commit();
+        track({ name: 'notification_received' });
       } catch {
         // 띄우지 못하면 기록하지 않는다. 다음 진입 때 다시 시도한다.
       }
