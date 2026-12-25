@@ -33,6 +33,7 @@ function Debug() {
   }, []);
 
   const [alerts] = useState(() => getRepo().listAlerts(Date.now()).slice(0, 10));
+  const [events, setEvents] = useState(() => getRepo().eventCounts());
 
   return (
     <ScrollView contentContainerStyle={{ padding: 20, gap: 12 }}>
@@ -48,6 +49,21 @@ function Debug() {
       {log.map((l, i) => (
         <Text key={i} variant="caption" color={colors.sub}>
           {l}
+        </Text>
+      ))}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text variant="heading">분석 이벤트(휴대폰 안)</Text>
+        <Btn label="새로고침" onPress={() => setEvents(getRepo().eventCounts())} />
+      </View>
+      {events.length === 0 ? (
+        <Text variant="caption" color={colors.sub}>
+          없음
+        </Text>
+      ) : null}
+      {events.map((e) => (
+        <Text key={`${e.name}:${e.source ?? ''}`} variant="caption" color={colors.sub}>
+          {e.name}
+          {e.source ? ` (${e.source})` : ''} · {e.count}회
         </Text>
       ))}
       <Text variant="heading">최근 알림</Text>

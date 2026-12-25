@@ -3,12 +3,14 @@ import * as Location from 'expo-location';
 import { LocationGeofencingEventType } from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 
+import { track } from '@/analytics';
 import { getRepo } from '@/db';
 import type { LatLng } from '@/lib/geo';
 import { createSerialQueue } from '@/lib/serial';
 import { notificationPermission, presentArrival } from '@/notify';
 import { fetchNearby } from '@/places/api';
 
+import { deliverArrival } from './deliver';
 import { handleRegionEvent, nearbyOnRegister, refreshRegions, type RefreshOutcome, updatePlaceCache } from './engine';
 import type { Region } from './select';
 
@@ -119,14 +121,8 @@ if (!TaskManager.isTaskDefined(GEOFENCE_TASK)) {
     const outcome = await regionEvents(async () => {
       const o = handleRegionEvent(data.region.identifier, enter, { repo: getRepo(), now: () => new Date() });
       if (o.kind !== 'notify') return o;
-      // 알림을 실제로 띄운 경우에만 재알림 간격·내역을 남긴다.
-      if ((await notificationPermission().catch(() => 'denied')) !== 'granted') return o;
-      try {
-        await presentArrival(o.payload);
-        o.commit();
-      } catch {
-        // 띄우지 못하면 기록하지 않는다. 다음 진입 때 다시 시도한다.
-      }
+      // 알림을 실제로 띄운 경우에만, 그 사이 데이터를 지우지 않았으면 재알림 간격·내역을 남긴다(deliver.ts).
+      await deliverArrival(o, { repo: getRepo(), notificationPermission, present: presentArrival, track });
       return o;
     });
     if (outcome.kind === 'refresh') {

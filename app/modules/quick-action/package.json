@@ -1,0 +1,6 @@
+{
+  "name": "ping-quick-action",
+  "version": "1.0.0",
+  "private": true,
+  "description": "iOS 홈 화면 빠른 실행을 받아 JS에 넘긴다(Ping 전용 로컬 모듈)"
+}
