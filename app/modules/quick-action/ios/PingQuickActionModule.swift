@@ -54,7 +54,8 @@ public class PingQuickActionModule: Module {
       return PendingQuickAction.take()
     }
 
-    OnStartObserving {
+    OnStartObserving { [weak self] in
+      guard let self else { return }
       self.observer = NotificationCenter.default.addObserver(
         forName: quickActionNotification,
         object: nil,
