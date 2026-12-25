@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { getRepo } from '@/db';
 import { readPerms } from '@/hooks/useLocationTracking';
 import { locationAccess } from '@/lib/locationPerm';
+import { track } from '@/metrics';
 import { DEFAULT_SETTINGS } from '@/lib/settings';
 import type { TermsKind } from '@/lib/terms';
 import { requestNotificationPermission } from '@/notify';
@@ -117,6 +118,7 @@ function Permissions({ onNext }: { onNext: () => void }) {
         // Android 11+는 창 대신 앱 설정 화면이 열리고, 돌아오면 끝난다.
         const bg = await Location.requestBackgroundPermissionsAsync();
         bgGranted = bg.granted;
+        if (bgGranted) track(getRepo(), 'location_always');
       }
       const perms = {
         foreground: fg.granted ? 'granted' : 'denied',

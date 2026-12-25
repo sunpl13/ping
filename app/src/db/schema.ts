@@ -90,6 +90,19 @@ const MIGRATIONS: (string | ((db: Db) => void))[] = [
     fired_at INTEGER NOT NULL
   );
   `,
+  // 5: 앱 사용 단계 익명 집계(src/metrics). 보내기 전 날짜·단계별 횟수와, 한 번만 보내는 단계의 기록
+  `
+  CREATE TABLE IF NOT EXISTS metric_queue (
+    day TEXT NOT NULL,
+    event TEXT NOT NULL,
+    count INTEGER NOT NULL,
+    PRIMARY KEY (day, event)
+  );
+  CREATE TABLE IF NOT EXISTS metric_once (
+    event TEXT PRIMARY KEY,
+    at INTEGER NOT NULL
+  );
+  `,
 ];
 
 export function migrate(db: Db): void {

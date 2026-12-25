@@ -3,6 +3,8 @@ import * as Location from 'expo-location';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
+import { getRepo } from '@/db';
+import { track } from '@/metrics';
 import { useLocationStore } from '@/store/location';
 import { dataChanged } from '@/store/actions';
 import { useUi } from '@/store/ui';
@@ -19,6 +21,7 @@ export async function readPerms() {
     Location.getForegroundPermissionsAsync(),
     Location.getBackgroundPermissionsAsync(),
   ]);
+  if (bg.granted) track(getRepo(), 'location_always');
   useLocationStore.getState().setPerms({
     foreground: fg.granted ? 'granted' : 'denied',
     background: bg.granted ? 'granted' : 'denied',

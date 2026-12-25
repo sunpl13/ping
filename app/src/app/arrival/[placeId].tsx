@@ -10,6 +10,7 @@ import { getRepo } from '@/db';
 import { useRepoQuery } from '@/hooks/useRepoQuery';
 import { distanceM, formatDistance } from '@/lib/geo';
 import { bundleNearby } from '@/notify/compose';
+import { type StoreVisit, trackStoreVisit } from '@/metrics';
 import { placeCategoryLabel } from '@/places/category';
 import { type AllBoughtVisit, noteAllBoughtInVisit, requestReviewAfterNavigation } from '@/review/request';
 import { dataChanged } from '@/store/actions';
@@ -38,6 +39,8 @@ export default function Arrival() {
   const askReview = useRef(false);
   // 이 화면(한 번 방문)에서 "모두 샀어요"를 이미 셌는지. 체크를 풀었다 다시 눌러도 한 번만 센다
   const visit = useRef<AllBoughtVisit>({ counted: false });
+  // 이 화면에서 처음 품목을 체크하면 매장 방문 1번으로 센다(docs/marketing/tracking-plan.md)
+  const storeVisit = useRef<StoreVisit>({ tracked: false });
 
   const read = useCallback(
     (repo: Repo) => {
@@ -113,6 +116,7 @@ export default function Arrival() {
         changed += n;
       }
     }
+    if (changed > 0) trackStoreVisit(repo, storeVisit.current, now);
     if (noteAllBoughtInVisit(repo, visit.current, changed, now)) askReview.current = true;
     if (names.length) {
       haptic.success();
@@ -190,6 +194,7 @@ export default function Arrival() {
                   onToggle={(next) => {
                     const wasDone = b.allDoneAt != null;
                     const r = getRepo().setItemChecked(item.id, next, Date.now());
+                    if (r && next) trackStoreVisit(getRepo(), storeVisit.current);
                     if (r?.brandDone) onBrandDone(b.name);
                     if (!r?.brandDone) {
                       setDoneBrands((xs) => xs.filter((n) => n !== b.name));

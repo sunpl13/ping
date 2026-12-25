@@ -1,5 +1,6 @@
 import { normalizeBrand } from '@/lib/brand';
 import { parseSettings, serializeSetting, type Settings } from '@/lib/settings';
+import { dayKey, type MetricEvent, ONCE_EVENTS } from '@/metrics/events';
 import { EMPTY_REVIEW_STATE, parseReviewState, recordDone, shouldAskReview, type ReviewState } from '@/review/policy';
 
 import type { Db, Param } from './types';
@@ -222,6 +223,18 @@ export function createRepo(db: Db) {
     return { brandId, merged };
   }
 
+  /** 앱 사용 단계를 보낼 줄에 더한다. 한 번만 보내는 단계는 이미 기록했으면 무시한다 */
+  function recordMetric(event: MetricEvent, now: number) {
+    if ((ONCE_EVENTS as readonly string[]).includes(event)) {
+      if (db.run('INSERT OR IGNORE INTO metric_once (event, at) VALUES (?, ?)', event, now).changes === 0) return;
+    }
+    db.run(
+      'INSERT INTO metric_queue (day, event, count) VALUES (?, ?, 1) ON CONFLICT(day, event) DO UPDATE SET count = count + 1',
+      dayKey(now),
+      event,
+    );
+  }
+
   function readReviewState(): ReviewState {
     return parseReviewState(
       db.first<{ value: string }>("SELECT value FROM settings WHERE key = 'reviewPrompt'")?.value,
@@ -348,6 +361,7 @@ export function createRepo(db: Db) {
       now: number,
     ): number {
       let n = 0;
+      let bought = false;
       db.tx(() => {
         if (db.first<{ value: string }>("SELECT value FROM settings WHERE key = 'boughtHandled'")?.value === a.key)
           return;
@@ -366,7 +380,15 @@ export function createRepo(db: Db) {
             a.firedAt,
           );
           // 바뀐 품목이 없으면 다 산 시각을 덮어쓰지 않는다.
-          if (r.changes > 0) refreshDone(b.id, now);
+          if (r.changes > 0) {
+            refreshDone(b.id, now);
+            bought = true;
+          }
+        }
+        // 알림의 "샀어요"로 실제로 체크된 품목이 있으면 매장 방문 1번
+        if (bought) {
+          recordMetric('visit', now);
+          recordMetric('first_visit', now);
         }
       });
       return n;
@@ -523,6 +545,8 @@ export function createRepo(db: Db) {
             now,
           );
         }
+        recordMetric('alert', now);
+        recordMetric('first_alert', now);
         for (const p of e.placeIds ?? [e.placeId]) {
           db.run(
             'INSERT INTO last_place_alert (place_id, fired_at) VALUES (?, ?) ON CONFLICT(place_id) DO UPDATE SET fired_at = excluded.fired_at',
@@ -607,6 +631,29 @@ export function createRepo(db: Db) {
         claimed = true;
       });
       return claimed;
+    },
+
+    // ── 앱 사용 단계 익명 집계(src/metrics) ──
+    // "내 데이터 모두 지우기"에서 지우지 않는다. 지운 뒤 처음 쓰는 기기로 다시 세지 않기 위해서다.
+    recordMetric(event: MetricEvent, now: number) {
+      db.tx(() => recordMetric(event, now));
+    },
+    /** 보낼 줄(오래된 날부터). 서버가 받지 않는 maxAgeDays보다 오래된 줄은 지운다 */
+    pendingMetrics(now: number, maxAgeDays: number, limit: number): { day: string; event: string; count: number }[] {
+      db.run('DELETE FROM metric_queue WHERE day < ? OR count <= 0', dayKey(now - maxAgeDays * 86_400_000));
+      return db.all<{ day: string; event: string; count: number }>(
+        'SELECT day, event, count FROM metric_queue ORDER BY day, event LIMIT ?',
+        limit,
+      );
+    },
+    /** 서버가 받은 만큼 뺀다. 보내는 동안 새로 쌓인 횟수는 남는다 */
+    ackMetrics(rows: { day: string; event: string; count: number }[]) {
+      db.tx(() => {
+        for (const r of rows) {
+          db.run('UPDATE metric_queue SET count = count - ? WHERE day = ? AND event = ?', r.count, r.day, r.event);
+        }
+        db.run('DELETE FROM metric_queue WHERE count <= 0');
+      });
     },
 
     // ── 브랜드 요청 ──
