@@ -1,8 +1,10 @@
 // 앱 아이콘을 길게 누르면 나오는 "살 것 추가" 빠른 실행(docs/home-widget/judgment.md "MVP").
 //
 // iOS: Info.plist에 정적 UIApplicationShortcutItems 하나. 누르면 modules/quick-action이 받아 JS로 넘긴다.
-// Android: 정적 App Shortcut(res/xml/shortcuts.xml). 누르면 QUICK_ADD_URL 딥링크로 MainActivity가 열리고
-//          expo-router가 등록 화면으로 보낸다. 네이티브 코드가 필요 없다.
+// Android: 정적 App Shortcut(res/xml/shortcuts.xml). 누르면 투명 중계 화면(modules/quick-action/android의
+//          QuickAddActivity)이 QUICK_ADD_URL 딥링크를 기존 task의 MainActivity로 넘기고, expo-router가 등록 화면으로 보낸다.
+//          정적 바로가기의 첫 intent에는 OS가 NEW_TASK | CLEAR_TASK를 붙이므로, MainActivity를 바로 열면
+//          보던 화면·등록 초안이 사라진다. 중계 화면은 다른 taskAffinity라 자기 task만 지워진다.
 //
 // QUICK_ADD_TYPE·QUICK_ADD_URL은 src/quickAction/route.ts에도 있다(__tests__/quickAction.test.ts가 같은지 본다).
 const fs = require('fs');
@@ -20,6 +22,7 @@ const QUICK_ADD_URL = 'ping://register?source=quick_action';
 const TITLE = '살 것 추가';
 const LABEL_RES = 'quick_add_label';
 const ICON_RES = 'ic_shortcut_add';
+const TRAMPOLINE_CLASS = 'app.pingnear.quickaction.QuickAddActivity';
 
 function iosShortcutItems(existing) {
   const others = (existing ?? []).filter((i) => i && i.UIApplicationShortcutItemType !== QUICK_ADD_TYPE);
@@ -45,7 +48,7 @@ function shortcutsXml(pkg) {
     <intent
       android:action="android.intent.action.VIEW"
       android:targetPackage="${pkg}"
-      android:targetClass="${pkg}.MainActivity"
+      android:targetClass="${TRAMPOLINE_CLASS}"
       android:data="${QUICK_ADD_URL}" />
   </shortcut>
 </shortcuts>
@@ -111,6 +114,7 @@ function withQuickAction(config) {
 module.exports = withQuickAction;
 module.exports.QUICK_ADD_TYPE = QUICK_ADD_TYPE;
 module.exports.QUICK_ADD_URL = QUICK_ADD_URL;
+module.exports.TRAMPOLINE_CLASS = TRAMPOLINE_CLASS;
 module.exports.iosShortcutItems = iosShortcutItems;
 module.exports.shortcutsXml = shortcutsXml;
 module.exports.addShortcutsMetaData = addShortcutsMetaData;

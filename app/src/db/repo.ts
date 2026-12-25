@@ -633,9 +633,21 @@ export function createRepo(db: Db) {
       db.run('DELETE FROM analytics_events WHERE at < ?', now - EVENT_KEEP_MS);
     },
 
+    /**
+     * "내 데이터 모두 지우기"를 한 횟수. 비동기 작업(도착 알림 등)이 await 앞에서 읽어 두고, 쓰기 직전에 다시 읽어
+     * 값이 바뀌었으면 쓰지 않는다. 설정 표에 두므로 지우기로 사라지지 않는다.
+     */
+    wipeGeneration(): number {
+      return Number(db.first<{ value: string }>("SELECT value FROM settings WHERE key = 'wipeGen'")?.value ?? 0) || 0;
+    },
+
     /** 내 데이터 모두 지우기. 설정과 온보딩 완료 여부는 남긴다. */
     wipeUserData() {
       db.tx(() => {
+        db.run(
+          `INSERT INTO settings (key, value) VALUES ('wipeGen', '1')
+           ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT)`,
+        );
         for (const t of [
           'items',
           'brands',

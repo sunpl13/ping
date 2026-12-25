@@ -12,6 +12,7 @@ import {
 const plugin = require('../plugins/withQuickAction') as {
   QUICK_ADD_TYPE: string;
   QUICK_ADD_URL: string;
+  TRAMPOLINE_CLASS: string;
   iosShortcutItems(existing?: Record<string, string>[]): Record<string, string>[];
   shortcutsXml(pkg: string): string;
   addShortcutsMetaData(manifest: unknown): {
@@ -78,10 +79,22 @@ describe('config plugin(withQuickAction)', () => {
     expect(twice.map((i) => i.UIApplicationShortcutItemType)).toContain('x');
   });
 
-  it('Android: 바로가기가 앱 MainActivity를 등록 딥링크로 연다', () => {
+  it('Android: 바로가기가 중계 화면을 거쳐 등록 딥링크를 연다(기존 task를 지우지 않도록)', () => {
     const xml = plugin.shortcutsXml('app.pingnear.ping');
-    expect(xml).toContain('android:targetClass="app.pingnear.ping.MainActivity"');
+    expect(xml).toContain('android:targetPackage="app.pingnear.ping"');
+    expect(xml).toContain('android:targetClass="app.pingnear.quickaction.QuickAddActivity"');
+    expect(xml).not.toContain('MainActivity');
     expect(xml).toContain(`android:data="${QUICK_ADD_URL}"`);
+  });
+
+  it('Android: 중계 화면은 앱과 다른 task에서 뜨고, 바로가기가 가리키는 클래스와 이름이 같다', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { readFileSync } = require('fs') as { readFileSync(p: string, enc: 'utf8'): string };
+    const manifest = readFileSync('modules/quick-action/android/src/main/AndroidManifest.xml', 'utf8');
+    expect(manifest).toContain(`android:name="${plugin.TRAMPOLINE_CLASS}"`);
+    expect(manifest).toContain('android:taskAffinity=""');
+    expect(manifest).toContain('android:noHistory="true"');
+    expect(manifest).toContain('android:excludeFromRecents="true"');
   });
 
   it('Android: 메인 액티비티에 shortcuts 메타데이터를 한 번만 붙인다', () => {

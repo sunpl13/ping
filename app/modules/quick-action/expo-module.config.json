@@ -1,7 +1,10 @@
 {
-  "platforms": ["apple"],
+  "platforms": ["apple", "android"],
   "apple": {
     "modules": ["PingQuickActionModule"],
     "appDelegateSubscribers": ["PingQuickActionAppDelegate"]
+  },
+  "android": {
+    "modules": []
   }
 }
