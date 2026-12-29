@@ -110,6 +110,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         // 비맞춤 광고만 요청하고 ATT 창을 띄우지 않으므로 추적 목적 문구(NSUserTrackingUsageDescription)를 넣지 않는다.
       },
     ],
+    // 앱 아이콘 길게 누르기 → "살 것 추가"(iOS 빠른 실행·Android App Shortcut)
+    './plugins/withQuickAction',
   ],
   experiments: {
     typedRoutes: true,

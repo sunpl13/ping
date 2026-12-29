@@ -12,6 +12,7 @@ import { initAds } from '@/ads/init';
 import { getRepo } from '@/db';
 import { arrivalPlaceIdFrom, configureNotifications } from '@/notify';
 import { handleBoughtResponse } from '@/notify/boughtTask';
+import { useQuickActions } from '@/quickAction';
 import { colors } from '@/theme';
 import { AnimatedSplash } from '@/ui/AnimatedSplash';
 import { ToastHost } from '@/ui/Toast';
@@ -30,7 +31,7 @@ function useArrivalFromNotification(ready: boolean) {
     if (!placeId) return;
     const t = setTimeout(() => {
       try {
-        router.push({ pathname: '/arrival/[placeId]', params: { placeId } });
+        router.push({ pathname: '/arrival/[placeId]', params: { placeId, from: 'notification' } });
         Notifications.clearLastNotificationResponseAsync().catch(() => {});
       } catch {
         // 아직 붙지 않았으면 다음 렌더에서 다시 시도한다.
@@ -49,9 +50,11 @@ export default function RootLayout() {
   });
   const ready = fontsLoaded || fontError != null;
   useArrivalFromNotification(ready);
+  useQuickActions(ready);
 
   useEffect(() => {
     getRepo().purgeOldAlerts(Date.now());
+    getRepo().purgeOldEvents(Date.now());
     initAds();
   }, []);
 

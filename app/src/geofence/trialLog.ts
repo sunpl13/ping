@@ -129,6 +129,7 @@ const OUTCOME: Record<string, string> = {
   requested: '알림 요청함',
   no_permission: '감지함, 알림 권한이 없어 안 울림',
   present_failed: '감지함, 알림 띄우기 실패',
+  wiped: '감지함, 처리하는 사이 데이터를 지움',
   cooldown: '감지함, 재알림 간격이라 안 울림',
   window: '감지함, 알림 시간대 밖이라 안 울림',
   paused: '감지함, 오늘은 알림 끄기라 안 울림',

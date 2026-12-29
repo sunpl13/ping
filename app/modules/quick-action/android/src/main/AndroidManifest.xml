@@ -1,0 +1,19 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!--
+      "살 것 추가" 정적 바로가기(plugins/withQuickAction.js)가 여는 투명 중계 화면.
+      정적 바로가기의 첫 intent에는 OS가 FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK를 붙인다.
+      MainActivity를 바로 열면 기존 task가 지워져 보던 화면·등록 초안이 사라진다.
+      그래서 앱과 다른 taskAffinity를 가진 이 화면이 대신 지워지고, 이 화면이 기존 task의 MainActivity를 다시 앞으로 부른다.
+      런처가 여는 화면이라 exported=true로 둔다. ping:// 딥링크만 앱 안으로 넘기므로 MainActivity가 이미 받는 것 이상은 없다.
+    -->
+    <activity
+      android:name="app.pingnear.quickaction.QuickAddActivity"
+      android:exported="true"
+      android:taskAffinity=""
+      android:excludeFromRecents="true"
+      android:noHistory="true"
+      android:launchMode="singleInstance"
+      android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+  </application>
+</manifest>

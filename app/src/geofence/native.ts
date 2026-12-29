@@ -3,6 +3,7 @@ import * as Location from 'expo-location';
 import { LocationGeofencingEventType } from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 
+import { track } from '@/analytics';
 import { getRepo } from '@/db';
 import { SHOW_TRIAL_TOOLS } from '@/lib/flags';
 import { distanceM, type LatLng } from '@/lib/geo';
@@ -10,6 +11,7 @@ import { createSerialQueue } from '@/lib/serial';
 import { notificationPermission, presentArrival } from '@/notify';
 import { fetchNearby } from '@/places/api';
 
+import { deliverArrival } from './deliver';
 import { handleRegionEvent, nearbyOnRegister, refreshRegions, type RefreshOutcome, updatePlaceCache } from './engine';
 import { placeIdFromRegion, type Region } from './select';
 import { logTrial, trialLogGeneration } from './trialLog';
@@ -195,26 +197,13 @@ if (!TaskManager.isTaskDefined(GEOFENCE_TASK)) {
       result = { outcome, at: Date.now() };
     };
     const outcome = await regionEvents(async () => {
-      // 권한을 먼저 확인한다. 알림 내용을 만든 뒤 기다리면, 그 사이 "내 데이터 모두 지우기"를 해도 지운 매장이 알림으로 뜬다.
-      const granted = (await notificationPermission().catch(() => 'denied')) === 'granted';
       const o = handleRegionEvent(regionId, enter, { repo: getRepo(), now: () => new Date() });
       if (o.kind !== 'notify') {
         done(o.kind === 'ignored' ? o.reason : o.kind);
         return o;
       }
-      // 알림을 실제로 띄운 경우에만 재알림 간격·내역을 남긴다.
-      if (!granted) {
-        done('no_permission');
-        return o;
-      }
-      try {
-        done('present_failed');
-        await presentArrival(o.payload);
-        done('requested');
-        o.commit();
-      } catch {
-        // 띄우지 못하면 기록하지 않는다. 다음 진입 때 다시 시도한다.
-      }
+      // 알림을 실제로 띄운 경우에만, 그 사이 데이터를 지우지 않았으면 재알림 간격·내역을 남긴다(deliver.ts).
+      done(await deliverArrival(o, { repo: getRepo(), notificationPermission, present: presentArrival, track }));
       return o;
     });
     // 결과는 줄(regionEvents) 밖에서 쓴다. 기록이 다음 이벤트의 알림을 늦추지 않게 한다.

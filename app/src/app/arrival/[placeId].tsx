@@ -1,10 +1,11 @@
 import { NaverMapMarkerOverlay, NaverMapView } from '@mj-studio/react-native-naver-map';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import Animated, { FadeIn, SlideInDown, useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { track } from '@/analytics';
 import type { Repo } from '@/db/repo';
 import { getRepo } from '@/db';
 import { useRepoQuery } from '@/hooks/useRepoQuery';
@@ -27,7 +28,14 @@ const DONE_HOLD_MS = 1600;
 
 /** 알림을 눌러 들어온 도착 화면(spec.md §5-7, §5-8). 진입한 지점 + 반경 안 다른 브랜드 품목을 함께 보여 준다. */
 export default function Arrival() {
-  const { placeId } = useLocalSearchParams<{ placeId: string }>();
+  const { placeId, from } = useLocalSearchParams<{ placeId: string; from?: string }>();
+  // 한 화면에 한 번만 센다(개발 모드에서 효과가 두 번 돌아도)
+  const tracked = useRef(false);
+  useEffect(() => {
+    if (tracked.current) return;
+    tracked.current = true;
+    track({ name: 'arrival_opened', source: from === 'notification' ? 'notification' : 'app' });
+  }, [from]);
   const reduced = useReducedMotion();
   const me = useLocationStore((s) => s.me);
   const showToast = useUi((s) => s.showToast);
