@@ -46,6 +46,16 @@ it('권한을 확인하는 사이 모두 지우면 알림을 띄우지 않는다
   expect(mockPresent).not.toHaveBeenCalled();
 });
 
+it('권한을 확인하는 사이 그 브랜드만 지워도 알림을 띄우지 않는다', async () => {
+  mockPermission.mockImplementationOnce(async () => {
+    mockRepo.deleteBrands([mockRepo.activeBrands()[0].id]);
+    return 'granted';
+  });
+  await enter();
+  expect(mockPresent).not.toHaveBeenCalled();
+  expect(mockRepo.eventCounts()).toEqual([]);
+});
+
 it('권한이 없으면 띄우지 않고 내역에도 남기지 않는다', async () => {
   mockPermission.mockResolvedValueOnce('denied');
   await enter();

@@ -101,12 +101,24 @@ it('40초 간격으로 이어지는 이탈은 모두 재등록을 시작한다',
 it('앞 재등록이 멈춰 있어도, 30초가 지난 뒤 온 이탈은 받아 두었다가 재등록한다', async () => {
   let release!: () => void;
   const blocked = new Promise<void>((r) => (release = r));
-  mockFetch = () => blocked.then(() => ({ places: [], failed: [] }));
+  let entered!: () => void;
+  const fetching = new Promise<void>((r) => (entered = r));
+  mockFetch = async () => {
+    entered();
+    await blocked;
+    return { places: [], failed: [] };
+  };
   refresh(EXIT);
   refresh(EXIT);
   refresh(EXIT); // 한도에 걸려 버려진다. 나중에도 실행되지 않는다
+  await fetching; // 첫 재등록이 서버 응답을 기다리며 멈춘 상태
   advance(31_000);
   refresh(EXIT);
+  let finished = false;
+  running[3].then(() => (finished = true));
+  await new Promise<void>((r) => setImmediate(() => r()));
+  expect(mockRegister).not.toHaveBeenCalled();
+  expect(finished).toBe(false); // 재등록이 끝나야 작업도 끝난다. 먼저 끝나면 OS가 앱을 멈출 수 있다
   release();
   await settle();
   expect(mockRegister).toHaveBeenCalledTimes(3);

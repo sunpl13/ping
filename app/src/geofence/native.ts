@@ -226,13 +226,15 @@ if (!TaskManager.isTaskDefined(GEOFENCE_TASK)) {
       result = { outcome, at: Date.now() };
     };
     const outcome = await regionEvents(async () => {
+      // 권한을 먼저 확인한다. 알림 내용을 만든 뒤 기다리면, 그 사이 브랜드를 지우거나 품목을 체크해도 예전 내용이 알림으로 뜬다.
+      const granted = (await notificationPermission().catch(() => 'denied')) === 'granted';
       const o = handleRegionEvent(regionId, enter, { repo: getRepo(), now: () => new Date() });
       if (o.kind !== 'notify') {
         done(o.kind === 'ignored' ? o.reason : maySync ? 'refresh' : 'refresh_limited');
         return o;
       }
       // 알림을 실제로 띄운 경우에만, 그 사이 데이터를 지우지 않았으면 재알림 간격·내역을 남긴다(deliver.ts).
-      done(await deliverArrival(o, { repo: getRepo(), notificationPermission, present: presentArrival, track }));
+      done(await deliverArrival(o, { repo: getRepo(), granted, present: presentArrival, track }));
       return o;
     });
     // 결과는 줄(regionEvents) 밖에서 쓴다. 기록이 다음 이벤트의 알림을 늦추지 않게 한다.

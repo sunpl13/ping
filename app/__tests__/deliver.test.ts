@@ -31,7 +31,7 @@ describe('도착 알림 기록(deliverArrival)', () => {
     const { repo, analytics, o } = setup();
     const result = await deliverArrival(o, {
       repo,
-      notificationPermission: async () => 'granted',
+      granted: true,
       present: async () => {},
       track: (e) => analytics.track(e, T),
     });
@@ -45,7 +45,7 @@ describe('도착 알림 기록(deliverArrival)', () => {
     const presenting = deferred();
     const run = deliverArrival(o, {
       repo,
-      notificationPermission: async () => 'granted',
+      granted: true,
       present: () => presenting.promise,
       track: (e) => analytics.track(e, T),
     });
@@ -58,34 +58,14 @@ describe('도착 알림 기록(deliverArrival)', () => {
     expect(repo.eventCounts()).toEqual([]);
   });
 
-  it('권한 조회를 기다리는 사이 지우면 띄우지도 쓰지도 않는다', async () => {
-    const { repo, analytics, o } = setup();
-    const asking = deferred();
-    const present = jest.fn(async () => {});
-    const run = deliverArrival(o, {
-      repo,
-      notificationPermission: () => asking.promise.then(() => 'granted' as const),
-      present,
-      track: (e) => analytics.track(e, T),
-    });
-    repo.wipeUserData();
-    asking.resolve();
-    expect(await run).toBe('wiped');
-    expect(present).not.toHaveBeenCalled();
-    expect(repo.listAlerts(T)).toEqual([]);
-    expect(repo.eventCounts()).toEqual([]);
-  });
-
   it('권한이 없거나 알림을 띄우지 못하면 기록하지 않는다', async () => {
     const { repo, analytics, o } = setup();
     const track = (e: Parameters<typeof analytics.track>[0]) => analytics.track(e, T);
-    expect(
-      await deliverArrival(o, { repo, notificationPermission: async () => 'denied', present: async () => {}, track }),
-    ).toBe('no_permission');
+    expect(await deliverArrival(o, { repo, granted: false, present: async () => {}, track })).toBe('no_permission');
     expect(
       await deliverArrival(o, {
         repo,
-        notificationPermission: async () => 'granted',
+        granted: true,
         present: async () => {
           throw new Error('fail');
         },
