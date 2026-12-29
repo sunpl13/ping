@@ -13,6 +13,6 @@ export function locationAccess(fg: PermState, bg: PermState): LocationAccess {
 /** 홈 안내 띠 문구. 띄울 것이 없으면 null */
 export function locationStripText(access: LocationAccess): string | null {
   if (access === 'denied') return '위치를 허용해야 알림이 와요';
-  if (access === 'whileInUse') return "앱을 닫아도 알림을 받으려면 위치를 '항상 허용'으로 바꿔 주세요";
+  if (access === 'whileInUse') return '앱을 사용하지 않을 때는 매장 근처 알림이 꺼져 있어요';
   return null;
 }
