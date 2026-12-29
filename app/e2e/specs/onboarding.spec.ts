@@ -75,18 +75,13 @@ test.describe('온보딩', () => {
     });
   });
 
-  test("위치를 '앱 사용 중'만 허용하면 항상 허용 안내가 한 번 더 나오고, 나중에 할게요로 넘어간다", async ({
-    app,
-    page,
-  }) => {
+  test("위치를 '앱 사용 중'만 허용해도 추가 안내 없이 다음 단계로 넘어간다", async ({ app, page }) => {
     await app.open({ onboarded: false, location: 'none', answers: { foreground: 'granted', background: 'denied' } });
     await page.goto('/onboarding/2');
     await app.button('계속').click();
-    await expect(app.text(/항상 허용이 필요해요/)).toBeVisible();
-    await expect(app.button('설정 열기')).toBeVisible();
-    await expect(page.getByLabel('4단계 중 2단계')).toBeVisible();
-    await app.button('나중에 할게요').click();
     await expect(page.getByLabel('4단계 중 3단계')).toBeVisible();
+    await expect(app.button('설정 열기')).toHaveCount(0);
+    await expect(app.button('나중에 할게요')).toHaveCount(0);
   });
 
   test('위치를 거부해도 다음 단계로 넘어간다', async ({ app, page }) => {

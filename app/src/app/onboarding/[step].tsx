@@ -1,12 +1,10 @@
 import * as Location from 'expo-location';
 import { Link, router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { AppState, Linking, Platform, Pressable, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getRepo } from '@/db';
-import { readPerms } from '@/hooks/useLocationTracking';
-import { locationAccess } from '@/lib/locationPerm';
 import { DEFAULT_SETTINGS } from '@/lib/settings';
 import type { TermsKind } from '@/lib/terms';
 import { requestNotificationPermission } from '@/notify';
@@ -102,14 +100,12 @@ function Terms({ onNext }: { onNext: () => void }) {
 
 // spec.md §5-1-2: 위치 설명 → 시스템 허용 창. 거부해도 다음으로 간다(홈에 안내 띠).
 // App Review 5.1.1(iv): 허용 창 앞 안내에는 중립적인 "계속" 버튼만 두고, 건너뛰기 없이 반드시 허용 창으로 이어 간다.
-// "앱 사용 중"만 받으면 바로 넘기지 않고 "항상 허용" 안내를 한 번 더 보여 준다.
+// 무엇을 고르든 바로 다음 단계로 간다. "앱 사용 중"만 받았을 때의 안내는 홈 띠가 맡는다(설정으로 유도하는 화면을 다시 넣지 마라).
 function Permissions({ onNext }: { onNext: () => void }) {
   const [busy, setBusy] = useState(false);
-  const [askAlways, setAskAlways] = useState(false);
   const setPerms = useLocationStore((s) => s.setPerms);
   const ask = async () => {
     setBusy(true);
-    let whileInUse = false;
     try {
       const fg = await Location.requestForegroundPermissionsAsync();
       let bgGranted = false;
@@ -118,29 +114,22 @@ function Permissions({ onNext }: { onNext: () => void }) {
         const bg = await Location.requestBackgroundPermissionsAsync();
         bgGranted = bg.granted;
       }
-      const perms = {
+      setPerms({
         foreground: fg.granted ? 'granted' : 'denied',
         background: bgGranted ? 'granted' : 'denied',
-      } as const;
-      setPerms(perms);
-      whileInUse = locationAccess(perms.foreground, perms.background) === 'whileInUse';
+      });
       await requestNotificationPermission();
     } catch {
       // 허용 창을 띄우지 못해도 다음으로 간다.
     } finally {
       setBusy(false);
-      if (whileInUse) setAskAlways(true);
-      else onNext();
+      onNext();
     }
   };
-  if (askAlways) return <AlwaysAllow onNext={onNext} />;
   return (
-    <Body
-      footer={<Button label="계속" onPress={ask} loading={busy} />}>
+    <Body footer={<Button label="계속" onPress={ask} loading={busy} />}>
       <Text variant="title">매장 근처 알림에 위치가 필요해요</Text>
-      <Text>
-        Ping은 앱이 종료되었거나 사용 중이 아닐 때도 위치 데이터를 수집하여 매장 근처 알림 기능을 지원합니다.
-      </Text>
+      <Text>Ping은 앱이 종료되었거나 사용 중이 아닐 때도 위치 데이터를 수집하여 매장 근처 알림 기능을 지원합니다.</Text>
       <InfoRow
         icon={<LocateIcon color={colors.lime} />}
         title="위치"
@@ -150,47 +139,6 @@ function Permissions({ onNext }: { onNext: () => void }) {
         icon={<BellIcon color={colors.lime} />}
         title="알림"
         body="휴대폰에서 매장까지 거리를 확인해, 정한 시간에 선택한 반경(100m 또는 300m)에 들어오면 살 물건을 알려 드려요."
-      />
-    </Body>
-  );
-}
-
-const ALWAYS_PATH = Platform.OS === 'ios' ? "위치 → '항상'" : "권한 → 위치 → '항상 허용'";
-
-// "앱 사용 중"만 있을 때: 설정에서 바꾸고 돌아오면 권한을 다시 읽어 허용됐으면 다음으로 간다.
-function AlwaysAllow({ onNext }: { onNext: () => void }) {
-  useEffect(() => {
-    let done = false;
-    const sub = AppState.addEventListener('change', async (s) => {
-      if (s !== 'active' || done) return;
-      await readPerms().catch(() => false);
-      if (!done && useLocationStore.getState().background === 'granted') {
-        done = true;
-        onNext();
-      }
-    });
-    return () => {
-      done = true;
-      sub.remove();
-    };
-  }, [onNext]);
-  return (
-    <Body
-      footer={
-        <>
-          <Button label="설정 열기" onPress={() => Linking.openSettings()} />
-          <Button label="나중에 할게요" variant="ghost" onPress={onNext} />
-        </>
-      }>
-      <Text variant="title">{'앱을 닫아도 알림을 받으려면\n항상 허용이 필요해요'}</Text>
-      <Text color={colors.sub}>
-        지금은 앱을 쓰는 동안에만 위치를 볼 수 있어요. 설정에서 <Text variant="bodyBold">{ALWAYS_PATH}</Text>을 골라
-        주세요.
-      </Text>
-      <InfoRow
-        icon={<LocateIcon color={colors.lime} />}
-        title="항상 허용"
-        body="바꾸고 돌아오면 바로 다음으로 넘어가요."
       />
     </Body>
   );

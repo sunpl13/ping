@@ -124,7 +124,7 @@ test.describe('지도 탭', () => {
     page,
   }) => {
     await app.open({ location: 'whileInUse', brands: [DAISO] });
-    await expect(app.text("앱을 닫아도 알림을 받으려면 위치를 '항상 허용'으로 바꿔 주세요")).toBeVisible();
+    await expect(app.text('앱을 사용하지 않을 때는 매장 근처 알림이 꺼져 있어요')).toBeVisible();
     await expect(app.button('설정 열기')).toBeVisible();
     await expect(app.pin(PLACES.daiso.name)).toBeVisible();
     expect(await page.evaluate(() => window.__ping.geofence.started)).toBe(false);

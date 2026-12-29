@@ -18,7 +18,7 @@ describe('locationAccess', () => {
 describe('locationStripText', () => {
   it('거부와 "앱 사용 중"을 다른 문구로 보여 준다', () => {
     expect(locationStripText('denied')).toBe('위치를 허용해야 알림이 와요');
-    expect(locationStripText('whileInUse')).toBe("앱을 닫아도 알림을 받으려면 위치를 '항상 허용'으로 바꿔 주세요");
+    expect(locationStripText('whileInUse')).toBe('앱을 사용하지 않을 때는 매장 근처 알림이 꺼져 있어요');
     expect(locationStripText('ok')).toBeNull();
   });
 });
