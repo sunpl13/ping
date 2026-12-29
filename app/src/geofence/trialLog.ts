@@ -23,6 +23,12 @@ type Line =
   | {
       t: 'sync';
       at: number;
+      /** 이 재등록을 시작한 재조회 영역 이탈의 id. 없으면 앱에서 시작한 것(등록·설정 변경·앱 열기 등) */
+      event?: string;
+      /** 앞 재등록이 끝나기를 기다린 시간 */
+      waitMs: number;
+      /** 등록에 쓴 위치가 읽을 때 얼마나 오래된 것이었는지. 앱 화면이 위치를 넘겼으면 없다 */
+      fixAgeMs?: number;
       status: string;
       source?: string;
       radiusM: number;
@@ -139,6 +145,7 @@ const OUTCOME: Record<string, string> = {
   unknown_place: '감지함, 저장된 매장이 아니라 무시',
   exit: '이탈',
   refresh: '동네를 벗어나 매장 목록 다시 받음',
+  refresh_limited: '동네를 벗어났다는 신호가 30초에 2번을 넘어 건너뜀',
 };
 
 /** 시험판 화면에 보일 한 줄 */
