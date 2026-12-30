@@ -29,13 +29,13 @@ function deferred() {
 describe('도착 알림 기록(deliverArrival)', () => {
   it('알림을 띄우면 알림 내역과 notification_received를 남긴다', async () => {
     const { repo, analytics, o } = setup();
-    const ok = await deliverArrival(o, {
+    const result = await deliverArrival(o, {
       repo,
-      notificationPermission: async () => 'granted',
+      granted: true,
       present: async () => {},
       track: (e) => analytics.track(e, T),
     });
-    expect(ok).toBe(true);
+    expect(result).toBe('requested');
     expect(repo.listAlerts(T)).toHaveLength(1);
     expect(repo.eventCounts()).toEqual([{ name: 'notification_received', source: null, count: 1 }]);
   });
@@ -45,51 +45,33 @@ describe('도착 알림 기록(deliverArrival)', () => {
     const presenting = deferred();
     const run = deliverArrival(o, {
       repo,
-      notificationPermission: async () => 'granted',
+      granted: true,
       present: () => presenting.promise,
       track: (e) => analytics.track(e, T),
     });
     await Promise.resolve();
     repo.wipeUserData();
     presenting.resolve();
-    expect(await run).toBe(false);
+    expect(await run).toBe('wiped');
     expect(repo.listAlerts(T)).toEqual([]);
     expect(repo.lastAlerts().size).toBe(0);
-    expect(repo.eventCounts()).toEqual([]);
-  });
-
-  it('권한 조회를 기다리는 사이 지워도 쓰지 않는다', async () => {
-    const { repo, analytics, o } = setup();
-    const asking = deferred();
-    const run = deliverArrival(o, {
-      repo,
-      notificationPermission: () => asking.promise.then(() => 'granted' as const),
-      present: async () => {},
-      track: (e) => analytics.track(e, T),
-    });
-    repo.wipeUserData();
-    asking.resolve();
-    expect(await run).toBe(false);
-    expect(repo.listAlerts(T)).toEqual([]);
     expect(repo.eventCounts()).toEqual([]);
   });
 
   it('권한이 없거나 알림을 띄우지 못하면 기록하지 않는다', async () => {
     const { repo, analytics, o } = setup();
     const track = (e: Parameters<typeof analytics.track>[0]) => analytics.track(e, T);
-    expect(
-      await deliverArrival(o, { repo, notificationPermission: async () => 'denied', present: async () => {}, track }),
-    ).toBe(false);
+    expect(await deliverArrival(o, { repo, granted: false, present: async () => {}, track })).toBe('no_permission');
     expect(
       await deliverArrival(o, {
         repo,
-        notificationPermission: async () => 'granted',
+        granted: true,
         present: async () => {
           throw new Error('fail');
         },
         track,
       }),
-    ).toBe(false);
+    ).toBe('present_failed');
     expect(repo.listAlerts(T)).toEqual([]);
     expect(repo.eventCounts()).toEqual([]);
   });

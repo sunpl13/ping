@@ -12,6 +12,20 @@ async function openFar(app: PingApp, o: Parameters<PingApp['open']>[0] = {}) {
 
 const at = (iso: string) => new Date(iso).getTime();
 
+test('시험판 실측 기록에 감지한 진입과 알림 여부가 남고, 지울 수 있다', async ({ app, page }) => {
+  await openFar(app);
+  await app.enter(DAISO_REGION);
+  await app.enter(DAISO_REGION); // 재알림 간격에 걸려 울리지 않아도 감지한 기록은 남아야 한다
+  await app.goTab('설정');
+  await page.getByText('지오펜스 확인(시험판)').click();
+  await expect(page.getByText(/다이소 가상시청점 · 알림 요청함/)).toBeVisible();
+  await expect(page.getByText(/다이소 가상시청점 · 감지함, 재알림 간격이라 안 울림/)).toBeVisible();
+  await expect(page.getByText(/감시 요청 1곳 · 반경 100m · ok/).first()).toBeVisible();
+  await page.getByText('기록 지우기').click();
+  await app.dialog('실측 기록을 지울까요?').getByRole('button', { name: '지우기' }).click();
+  await expect(page.getByText('실측 기록 0줄')).toBeVisible();
+});
+
 test.describe('알림 탭', () => {
   test('받은 알림이 없으면 안내를 보여 준다', async ({ app }) => {
     await app.open({ path: '/alerts' });
